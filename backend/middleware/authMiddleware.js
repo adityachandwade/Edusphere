@@ -24,7 +24,7 @@ const authMiddleware = (req, res, next) => {
       name: decoded.name,
     };
 
-    console.log("decoded token:", decoded);
+    
 
     next();
   } catch (err) {

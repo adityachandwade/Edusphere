@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const router = express.Router();
 const User = require("../models/User");
 const authMiddleware = require("../middleware/authMiddleware");
+const Submission = require("../models/Submission");
 
 const requireAdmin = (req, res, next) => {
   if (req.user.role !== "admin") {
@@ -55,7 +56,26 @@ router.post("/users", authMiddleware, requireAdmin, async (req, res) => {
 // --- DELETE user ---
 router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
   try {
-    await User.findByIdAndDelete(req.params.id);
+    if (req.params.id === String(req.user.id)) {
+      return res.status(400).json({ message: "You can't delete your own account" });
+    }
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    if (user.role === "admin" && (await User.countDocuments({ role: "admin" })) <= 1) {
+      return res.status(400).json({ message: "Can't delete the last admin" });
+    }
+    if (user.role === "instructor") {
+      const owned = await Course.countDocuments({ instructorId: user._id });
+      if (owned > 0) {
+        return res.status(400).json({ message: `This instructor owns ${owned} course(s). Remove those first.` });
+      }
+    }
+    if (user.role === "student") {
+      await Enrollment.deleteMany({ studentId: user._id });
+      await Submission.deleteMany({ studentId: user._id });
+    }
+    await user.deleteOne();
     res.json({ message: "User deleted" });
   } catch (err) {
     console.error(err);

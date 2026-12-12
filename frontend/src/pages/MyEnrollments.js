@@ -1,7 +1,8 @@
-import { API_URL } from "../apiConfig";
+import { API_URL, assetUrl } from "../apiConfig";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
+
 
 function MyEnrollments() {
   const [courses, setCourses] = useState([]);
@@ -62,10 +63,10 @@ function MyEnrollments() {
                 className="bg-white rounded-2xl shadow p-4 hover:shadow-lg transition"
               >
                 <img
-                  src={
-                    course.thumbnail
-                      ? `${API_URL}/${course.thumbnail}`
-                      : "/images/courses.png" // fallback
+                  src={assetUrl
+                    (course.thumbnail) ||
+    
+                     "/images/courses.png" // fallback
                   }
                   alt={course.title}
                   className="rounded-xl w-full h-40 object-cover mb-4"

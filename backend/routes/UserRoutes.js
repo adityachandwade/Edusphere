@@ -111,7 +111,12 @@ router.put("/update-profile", authMiddleware, async (req, res) => {
     const { name, email, password } = req.body;
 
     if (name) user.name = name;
-    if (email) user.email = email.toLowerCase();
+    if (email) {
+      const normalized = email.toLowerCase();
+      const taken = await User.findOne({ email: normalized, _id: { $ne: user._id } });
+      if (taken) return res.status(400).json({ message: "Email already in use" });
+      user.email = normalized;
+    }
     if (password) {
       const salt = await bcrypt.genSalt(10);
       user.password = await bcrypt.hash(password, salt);
@@ -119,7 +124,8 @@ router.put("/update-profile", authMiddleware, async (req, res) => {
 
     await user.save();
 
-    res.json({ message: "Profile updated", user });
+    const { password: _pw, ...safeUser } = user.toObject();
+    res.json({ message: "Profile updated", user: safeUser });
   } catch (err) {
     console.error("❌ Update profile error:", err.message);
     res.status(500).json({ message: "Server error", error: err.message });

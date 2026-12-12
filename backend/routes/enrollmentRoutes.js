@@ -7,27 +7,28 @@ const authMiddleware = require("../middleware/authMiddleware");
 // ✅ ENROLL IN A COURSE (Matches frontend: /api/courses/:courseId/enroll)
 router.post("/courses/:courseId/enroll", authMiddleware, async (req, res) => {
   try {
+    if (req.user.role !== "student") {
+      return res.status(403).json({ message: "Only students can enroll in courses" });
+    }
     const studentId = req.user.id;
     const { courseId } = req.params;
 
-    // Check if course exists
     const course = await Course.findById(courseId);
-    if (!course) return res.status(404).json({ msg: "Course not found" });
+    if (!course) return res.status(404).json({ message: "Course not found" });
 
-    // Prevent duplicate enrollment
     const existing = await Enrollment.findOne({ studentId, courseId });
-    if (existing) return res.status(400).json({ msg: "Already enrolled" });
+    if (existing) return res.status(400).json({ message: "You are already enrolled in this course" });
 
-    const newEnrollment = new Enrollment({ studentId, courseId });
-    await newEnrollment.save();
-
-    res.status(201).json({ msg: "Successfully enrolled", enrollment: newEnrollment });
+    const enrollment = await Enrollment.create({ studentId, courseId });
+    res.status(201).json({ message: "Successfully enrolled", enrollment });
   } catch (err) {
-    console.error("Error enrolling course:", err);
-    res.status(500).json({ msg: "Server error while enrolling" });
+    if (err.code === 11000) {
+      return res.status(400).json({ message: "You are already enrolled in this course" });
+    }
+    console.error("Error enrolling:", err);
+    res.status(500).json({ message: "Server error while enrolling" });
   }
 });
-
 // ✅ Other routes remain same but add `/courses` prefix for consistency if needed
 
 
@@ -57,23 +58,7 @@ router.get("/my-courses", authMiddleware, async (req, res) => {
 // ============================
 // ✅ GET ONLY COURSE LIST (for MyEnrollments.js frontend)
 // ============================
-router.get("/my", authMiddleware, async (req, res) => {
-  try {
-    const studentId = req.user.id;
 
-    const enrollments = await Enrollment.find({ studentId }).populate("courseId");
-
-    if (!enrollments || enrollments.length === 0) {
-      return res.status(404).json({ msg: "No enrollments found" });
-    }
-
-    const courses = enrollments.map((enroll) => enroll.courseId);
-    res.json(courses);
-  } catch (err) {
-    console.error("Error fetching /my:", err);
-    res.status(500).json({ msg: "Server error while fetching enrollments" });
-  }
-});
 
 // ============================
 // ✅ UNENROLL FROM COURSE

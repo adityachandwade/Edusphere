@@ -6,6 +6,13 @@ const multer = require("multer");
 const fs = require("fs");
 const uploadPath = "uploads/thumbnails";
 const authMiddleware = require("../middleware/authMiddleware");
+const Enrollment = require("../models/Enrollment");
+const Assignment = require("../models/Assignment");
+const Submission = require("../models/Submission");
+const instructorOnly = (req, res, next) =>
+  req.user.role === "instructor"
+    ? next()
+    : res.status(403).json({ success: false, message: "Only instructors can do this" });
 
 
 if (!fs.existsSync(uploadPath)) {
@@ -22,7 +29,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // ✅ Create Course (with thumbnail)
-router.post("/create", verifyToken, upload.single("thumbnail"), async (req, res) => {
+router.post("/create", verifyToken, instructorOnly,upload.single("thumbnail"), async (req, res) => {
   try {
     const { title, description, videoUrls, resourceLinks } = req.body;
 
@@ -83,7 +90,7 @@ router.get("/my", verifyToken, async (req, res) => {
 // ✅ Get All Courses
 router.get("/", async (req, res) => {
   try {
-    const courses = await Course.find().sort({ createdAt: -1 });
+    const courses = await Course.find().populate("instructorId", "name").sort({ createdAt: -1 });
     res.json({ success: true, courses });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error", error: error.message });
@@ -114,7 +121,7 @@ router.get("/:id", async (req, res) => {
 
 
 // ✅ Update Course
-router.put("/:id", verifyToken, upload.single("thumbnail"), async (req, res) => {
+router.put("/:id", verifyToken,instructorOnly, upload.single("thumbnail"), async (req, res) => {
   try {
     const { title, description, videoUrls, resourceLinks } = req.body;
 
@@ -129,7 +136,11 @@ router.put("/:id", verifyToken, upload.single("thumbnail"), async (req, res) => 
       updatedFields.thumbnail = `/uploads/thumbnails/${req.file.filename}`;
     }
 
-    const updated = await Course.findByIdAndUpdate(req.params.id, updatedFields, { new: true });
+    const updated = await Course.findOneAndUpdate(
+      { _id: req.params.id, instructorId: req.user.id },
+      updatedFields,
+      { new: true }
+    );
 
     if (!updated) return res.status(404).json({ success: false, message: "Course not found" });
 
@@ -140,10 +151,15 @@ router.put("/:id", verifyToken, upload.single("thumbnail"), async (req, res) => 
 });
 
 // ✅ Delete Course
-router.delete("/:id", verifyToken, async (req, res) => {
+router.delete("/:id", verifyToken, instructorOnly, async (req, res) => {
   try {
-    const deleted = await Course.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ success: false, message: "Course not found" });
+    const course = await Course.findOneAndDelete({ _id: req.params.id, instructorId: req.user.id });
+    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+
+    const assignments = await Assignment.find({ courseId: course._id }).select("_id");
+    await Submission.deleteMany({ assignmentId: { $in: assignments.map((a) => a._id) } });
+    await Assignment.deleteMany({ courseId: course._id });
+    await Enrollment.deleteMany({ courseId: course._id });
 
     res.json({ success: true, message: "Course deleted successfully" });
   } catch (error) {
@@ -152,31 +168,6 @@ router.delete("/:id", verifyToken, async (req, res) => {
 });
 
 // ✅ Enroll in a course
-router.post("/:id/enroll", verifyToken, async (req, res) => {
-  try {
-    const course = await Course.findById(req.params.id);
-    if (!course) {
-      return res.status(404).json({ success: false, message: "Course not found" });
-    }
-
-    const userId = req.user.id;
-
-    // Prevent duplicate enrollment
-    if (course.enrolledStudents && course.enrolledStudents.includes(userId)) {
-      return res.status(400).json({ success: false, message: "Already enrolled" });
-    }
-
-    // Add the user to the course
-    course.enrolledStudents = course.enrolledStudents || [];
-    course.enrolledStudents.push(userId);
-    await course.save();
-
-    res.status(200).json({ success: true, message: "Enrolled successfully" });
-  } catch (err) {
-    console.error("Enrollment error:", err);
-    res.status(500).json({ success: false, message: "Server error during enrollment" });
-  }
-});
 
 
 

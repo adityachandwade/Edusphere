@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import FeatureLayout from "../layouts/FeatureLayout";
 import { toast } from "react-toastify";
+import { assetUrl } from "../apiConfig";
 
 function ManageCourses() {
   const [courses, setCourses] = useState([]);
@@ -199,7 +200,7 @@ function ManageCourses() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {courses.map((c) => (
             <div key={c._id} className="bg-blue-100 p-4 rounded-xl shadow">
-              <img src={c.thumbnail || "https://via.placeholder.com/150"} alt={c.title} className="w-full h-40 object-cover rounded-lg mb-2" />
+              src={assetUrl(c.thumbnail) || "/images/courses.png"}
               <h4 className="font-semibold">{c.title}</h4>
               <p className="text-gray-700">{c.description}</p>
 
