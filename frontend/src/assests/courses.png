@@ -1,0 +1,11 @@
+import coursesImg from "../assets/courses.png";
+import assignmentsImg from "../assets/assignments.png";
+
+function StudentDashboard() {
+  return (
+    <div>
+      <img src={coursesImg} alt="Courses" />
+      <img src={assignmentsImg} alt="Assignments" />
+    </div>
+  );
+}

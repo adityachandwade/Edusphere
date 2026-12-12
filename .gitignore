@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# build output
+build/
+dist/
+
+# uploads (store these in the cloud, not in git)
+backend/uploads/
+
+# logs and OS files
+*.log
+.DS_Store

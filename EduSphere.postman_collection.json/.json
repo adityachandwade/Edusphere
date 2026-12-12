@@ -1,0 +1,95 @@
+{
+  "info": {
+    "name": "EduSphere API",
+    "_postman_id": "edusphere-1234",
+    "description": "Postman collection for EduSphere Online Course Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "http://localhost:5000/", "host": ["localhost"], "port": "5000", "path": [""] }
+      }
+    },
+    {
+      "name": "User Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"123456\",\n  \"role\": \"student\"\n}"
+        },
+        "url": { "raw": "http://localhost:5000/api/users/register", "host": ["localhost"], "port": "5000", "path": ["api", "users", "register"] }
+      }
+    },
+    {
+      "name": "User Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"123456\"\n}"
+        },
+        "url": { "raw": "http://localhost:5000/api/users/login", "host": ["localhost"], "port": "5000", "path": ["api", "users", "login"] }
+      }
+    },
+    {
+      "name": "Get All Courses",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "http://localhost:5000/api/courses", "host": ["localhost"], "port": "5000", "path": ["api", "courses"] }
+      }
+    },
+    {
+      "name": "Add Course (Instructor)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"React Basics\",\n  \"description\": \"Learn React fundamentals\",\n  \"thumbnail\": \"https://via.placeholder.com/150\"\n}"
+        },
+        "url": { "raw": "http://localhost:5000/api/courses", "host": ["localhost"], "port": "5000", "path": ["api", "courses"] }
+      }
+    },
+    {
+      "name": "Get Single Course",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "http://localhost:5000/api/courses/:id", "host": ["localhost"], "port": "5000", "path": ["api", "courses", ":id"] }
+      }
+    },
+    {
+      "name": "Enroll in Course (Student)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "http://localhost:5000/api/courses/:id/enroll", "host": ["localhost"], "port": "5000", "path": ["api", "courses", ":id", "enroll"] }
+      }
+    },
+    {
+      "name": "My Enrollments (Student)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "http://localhost:5000/api/enrollments/my", "host": ["localhost"], "port": "5000", "path": ["api", "enrollments", "my"] }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}
