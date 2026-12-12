@@ -15,6 +15,13 @@ router.post("/register", async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
 
+    // Public signup can only create students or instructors. Admins are created by other admins only.
+    if (role === "admin") {
+
+      return res.status(403).json({ error: "Admin accounts can only be created by an admin" });
+
+    }
+
     if (!name || !email || !password) {
       return res.status(400).json({ error: "All fields are required" });
     }
@@ -31,7 +38,7 @@ router.post("/register", async (req, res) => {
       name,
       email: normalizedEmail,
       password: hashedPassword,
-      role: role || "student",
+      role: role === "instructor" ? "instructor" : "student",
     });
 
     await user.save();

@@ -7,6 +7,8 @@ const morgan = require("morgan");
 const fs = require("fs");
 const path = require("path");
 
+const adminRoutes = require("./routes/adminRoutes");
+const submissionRoutes = require("./routes/submissionRoutes");
 const userRoutes = require("./routes/UserRoutes");
 const courseRoutes = require("./routes/CourseRoutes");
 const enrollmentRoutes = require("./routes/enrollmentRoutes");
@@ -33,7 +35,7 @@ if (!fs.existsSync(thumbnailDir)) {
 app.use(morgan("dev"));
 
 app.use(cors({
-  origin: "http://localhost:3000",
+  origin: process.env.CLIENT_URL || "http://localhost:3000",
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   credentials: true,
   allowedHeaders: ["Content-Type", "Authorization"]
@@ -51,6 +53,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/enrollments", enrollmentRoutes);
 app.use("/api/assignments", assignmentRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/submissions", submissionRoutes);
 
 app.get("/api/dashboard", authMiddleware, (req, res) => {
   res.json({ message: `Welcome to the dashboard, user ${req.user.id}!` });

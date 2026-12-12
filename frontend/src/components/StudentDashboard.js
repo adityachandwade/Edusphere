@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 // src/components/StudentDashboard.js
 import React, { useEffect, useState, useContext } from "react";
 import { toast } from "react-toastify";
@@ -45,7 +46,7 @@ function StudentDashboard() {
 
       try {
         const enrollRes = await axios.get(
-          "http://localhost:5001/api/enrollments/my-courses",
+          `${API_URL}/api/enrollments/my-courses`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         const enrolledCourses =Array.isArray(enrollRes.data) ? enrollRes.data : [];
@@ -57,7 +58,7 @@ function StudentDashboard() {
             if (course.courseId?._id) {
               try {
                 const assignRes = await axios.get(
-                  `http://localhost:5001/api/assignments/${course.courseId._id}`,
+                  `${API_URL}/api/assignments/${course.courseId._id}`,
                   { headers: { Authorization: `Bearer ${token}` } }
                 );
                 totalAssignments += Array.isArray(assignRes.data)

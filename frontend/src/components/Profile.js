@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 import React, { useContext, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import axios from "axios";
@@ -19,7 +20,7 @@ function Profile() {
     try {
       const token = localStorage.getItem("token");
       const res = await axios.put(
-        "http://localhost:5001/api/users/update-profile",
+        `${API_URL}/api/users/update-profile`,
         { name: newName },
         { headers: { Authorization: `Bearer ${token}` } }
       );

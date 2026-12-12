@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -10,7 +11,7 @@ function MyEnrollments() {
     const fetchCourses = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await axios.get("http://localhost:5001/api/enrollments/my-courses", {
+        const res = await axios.get(`${API_URL}/api/enrollments/my-courses`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -63,7 +64,7 @@ function MyEnrollments() {
                 <img
                   src={
                     course.thumbnail
-                      ? `http://localhost:5001/${course.thumbnail}`
+                      ? `${API_URL}/${course.thumbnail}`
                       : "/images/courses.png" // fallback
                   }
                   alt={course.title}

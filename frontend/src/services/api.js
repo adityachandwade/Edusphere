@@ -1,6 +1,7 @@
+import { API_URL } from "../apiConfig";
 import axios from "axios";
 
-const API = axios.create({ baseURL: "http://localhost:5001/api/users" });
+const API = axios.create({ baseURL: `${API_URL}/api/users` });
 
 // Add token automatically
 API.interceptors.request.use((config) => {

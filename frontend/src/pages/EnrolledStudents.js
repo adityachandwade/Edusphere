@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import FeatureLayout from "../layouts/FeatureLayout";
@@ -13,7 +14,7 @@ function EnrolledStudents() {
 
         // ✅ This endpoint already filters by instructor
         const enrollRes = await axios.get(
-          "http://localhost:5001/api/enrollments/instructor",
+          `${API_URL}/api/enrollments/instructor`,
           {
             headers: { Authorization: `Bearer ${token}` },
           }
@@ -35,7 +36,7 @@ function EnrolledStudents() {
     try {
       const token = localStorage.getItem("token");
       await axios.delete(
-        `http://localhost:5001/api/enrollments/instructor/${enrollmentId}`,
+        `${API_URL}/api/enrollments/instructor/${enrollmentId}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }

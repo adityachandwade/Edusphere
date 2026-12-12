@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 // src/pages/ManageUsers.js
 import React, { useEffect, useState } from "react";
 import axios from "axios";
@@ -22,7 +23,7 @@ function ManageUsers() {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:5001/api/admin/users", {
+      const res = await axios.get(`${API_URL}/api/admin/users`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       console.log("Users fetched:", res.data);
@@ -52,7 +53,7 @@ function ManageUsers() {
     setSubmitting(true);
     try {
       const res = await axios.post(
-        "http://localhost:5001/api/admin/users",
+        `${API_URL}/api/admin/users`,
         formData,
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -73,7 +74,7 @@ function ManageUsers() {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
     try {
-      await axios.delete(`http://localhost:5001/api/admin/users/${id}`, {
+      await axios.delete(`${API_URL}/api/admin/users/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success("User deleted successfully!");

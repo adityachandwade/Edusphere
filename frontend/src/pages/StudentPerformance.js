@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 // src/pages/StudentPerformance.js
 import React, { useEffect, useState } from "react";
 import axios from "axios";
@@ -17,7 +18,7 @@ function StudentPerformance() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const res = await axios.get("http://localhost:5001/api/courses", {
+        const res = await axios.get(`${API_URL}/api/courses`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const instructorCourses = res.data.filter((c) => c.instructorId._id === instructorId);
@@ -38,7 +39,7 @@ function StudentPerformance() {
       try {
         setLoading(true);
         const res = await axios.get(
-          `http://localhost:5001/api/submissions/course/${selectedCourse._id}`,
+          `${API_URL}/api/submissions/course/${selectedCourse._id}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         setSubmissions(res.data);
@@ -57,14 +58,14 @@ function StudentPerformance() {
     try {
       setUpdatingId(submissionId);
       await axios.put(
-        `http://localhost:5001/api/submissions/${submissionId}`,
+        `${API_URL}/api/submissions/${submissionId}`,
         { grade: newGrade, feedback: newFeedback },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       alert("Grade updated successfully!");
       // Refresh submissions
       const res = await axios.get(
-        `http://localhost:5001/api/submissions/course/${selectedCourse._id}`,
+        `${API_URL}/api/submissions/course/${selectedCourse._id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setSubmissions(res.data);

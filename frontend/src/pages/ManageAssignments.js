@@ -2,10 +2,12 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import FeatureLayout from "../layouts/FeatureLayout";
+import { API_URL } from "../apiConfig";
 
 const ManageCourses = () => {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(false);
+  const token = localStorage.getItem("token");
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -17,8 +19,10 @@ const ManageCourses = () => {
 
   const fetchCourses = async () => {
     try {
-      const res = await axios.get("/api/courses/my", { withCredentials: true });
-      setCourses(res.data?.courses || []);
+      const res = await axios.get(`${API_URL}/api/courses/my`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setCourses(Array.isArray(res.data) ? res.data : res.data?.courses || []);
     } catch (err) {
       console.error(err);
       toast.error("Failed to load your courses");
@@ -85,9 +89,8 @@ const ManageCourses = () => {
         .filter((url) => url.trim() !== "")
         .forEach((url) => formData.append("resourceLinks[]", url.trim()));
 
-      const res = await axios.post("/api/courses/create", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-        withCredentials: true,
+      const res = await axios.post(`${API_URL}/api/courses/create`, formData, {
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       toast.success("Course created successfully!");

@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 // src/pages/ManageCourses.js
 import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -30,7 +31,7 @@ function ManageCourses() {
     if (!token) return;
     try {
       setLoading(true);
-      const res = await axios.get("http://localhost:5001/api/courses/my", {
+      const res = await axios.get(`${API_URL}/api/courses/my`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -107,7 +108,7 @@ function ManageCourses() {
 
       if (editingCourse) {
         await axios.put(
-          `http://localhost:5001/api/courses/${editingCourse._id}`,
+          `${API_URL}/api/courses/${editingCourse._id}`,
           data,
           {
             headers: {
@@ -118,7 +119,7 @@ function ManageCourses() {
         );
         toast.success("Course updated!");
       } else {
-        await axios.post("http://localhost:5001/api/courses/create", data, {
+        await axios.post(`${API_URL}/api/courses/create`, data, {
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "multipart/form-data",
@@ -153,7 +154,7 @@ function ManageCourses() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this course?")) return;
     try {
-      await axios.delete(`http://localhost:5001/api/courses/${id}`, {
+      await axios.delete(`${API_URL}/api/courses/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success("Course deleted!");

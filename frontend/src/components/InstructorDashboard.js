@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 // src/components/InstructorDashboard.js
 import React, { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
@@ -49,16 +50,16 @@ function InstructorDashboard() {
       try {
         // get instructor’s courses
         const coursesRes = await axios.get(
-          "http://localhost:5001/api/courses/my-courses",
+          `${API_URL}/api/courses/my-courses`,
           {
             headers: { Authorization: `Bearer ${token}` },
           }
         );
-        const instructorCourses = coursesRes.data;
+        const instructorCourses = coursesRes.data.courses || [];
 
         // get enrollments for these courses
         const enrollRes = await axios.get(
-          "http://localhost:5001/api/enrollments/instructor",
+          `${API_URL}/api/enrollments/instructor`,
           {
             headers: { Authorization: `Bearer ${token}` },
           }

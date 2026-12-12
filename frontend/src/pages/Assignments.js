@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 // src/components/Assignments.js
 import React, { useEffect, useState, useContext } from "react";
 import axios from "axios";
@@ -27,7 +28,7 @@ function Assignments() {
         }
 
         // ✅ call the new endpoint
-        const endpoint = "http://localhost:5001/api/assignments/myassignments";
+        const endpoint = `${API_URL}/api/assignments/myassignments`;
         console.log("Fetching assignments from:", endpoint);
 
         const res = await axios.get(endpoint, {
@@ -67,7 +68,7 @@ function Assignments() {
       const token = localStorage.getItem("token");
 
       await axios.post(
-        `http://localhost:5001/api/assignments/${assignmentId}/submit`,
+        `${API_URL}/api/assignments/${assignmentId}/submit`,
         { answerText: answerText[assignmentId] || "" },
         { headers: { Authorization: `Bearer ${token}` } }
       );

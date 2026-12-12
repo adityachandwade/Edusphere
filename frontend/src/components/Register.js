@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -21,7 +22,7 @@ function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.post("http://localhost:5001/api/users/register", form);
+      await axios.post(`${API_URL}/api/users/register`, form);
       toast.success("Registration successful!");
       navigate("/login");
     } catch (err) {
@@ -80,7 +81,7 @@ function Register() {
           >
             <option value="student">Student</option>
             <option value="instructor">Instructor</option>
-            <option value="admin">Admin (Demo Only)</option>
+            <option value="admin">Admin</option>
           </select>
 
           <button

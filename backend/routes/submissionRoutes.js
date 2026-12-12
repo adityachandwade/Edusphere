@@ -2,11 +2,15 @@ const express = require("express");
 const router = express.Router();
 const Submission = require("../models/Submission");
 const authMiddleware = require("../middleware/authMiddleware");
+const Assignment = require("../models/Assignment");
 
 // GET all submissions for a course
 router.get("/course/:courseId", authMiddleware, async (req, res) => {
   try {
-    const submissions = await Submission.find({ courseId: req.params.courseId })
+    const assignments = await Assignment.find({ courseId: req.params.courseId }).select("_id");
+    const submissions = await Submission.find({
+      assignmentId: { $in: assignments.map((a) => a._id) },
+    })
       .populate("studentId", "name email")
       .populate("assignmentId", "title");
     res.json(submissions);
@@ -18,6 +22,9 @@ router.get("/course/:courseId", authMiddleware, async (req, res) => {
 // PUT grade a submission
 router.put("/:id", authMiddleware, async (req, res) => {
   try {
+    if (!["instructor", "admin"].includes(req.user.role)) {
+    return res.status(403).json({ message: "Only instructors can grade" });
+    }
     const { grade, feedback } = req.body;
     const updated = await Submission.findByIdAndUpdate(
       req.params.id,

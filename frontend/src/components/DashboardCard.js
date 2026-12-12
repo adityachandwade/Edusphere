@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -66,7 +67,7 @@ function DashboardCard({
 
       {filePath && (
         <a
-          href={`http://localhost:5001/${filePath}`} // adjust if different
+          href={`${API_URL}/${filePath}`} // adjust if different
           target="_blank"
           rel="noopener noreferrer"
           className="mt-2 text-green-600 hover:underline"

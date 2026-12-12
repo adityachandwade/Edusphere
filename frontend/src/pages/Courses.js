@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import FeatureLayout from "../layouts/FeatureLayout";
@@ -13,7 +14,7 @@ function Courses() {
     const fetchCourses = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await axios.get("http://localhost:5001/api/courses", {
+        const res = await axios.get(`${API_URL}/api/courses`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -40,7 +41,7 @@ function Courses() {
       const token = localStorage.getItem("token");
 
       await axios.post(
-        `http://localhost:5001/api/enrollments/courses/${courseId}/enroll`,
+        `${API_URL}/api/enrollments/courses/${courseId}/enroll`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );

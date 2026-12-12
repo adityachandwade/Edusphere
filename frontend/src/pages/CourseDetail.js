@@ -1,3 +1,4 @@
+import { API_URL } from "../apiConfig";
 // src/pages/CourseDetail.js
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -38,7 +39,7 @@ function CourseDetail() {
       setLoading(true);
       try {
         const token = localStorage.getItem("token");
-        const res = await axios.get(`http://localhost:5001/api/courses/${id}`, {
+        const res = await axios.get(`${API_URL}/api/courses/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         console.log("Fetched course detail:", res.data);
@@ -91,7 +92,7 @@ function CourseDetail() {
 
               const finalUrl = url.startsWith("http")
                 ? url
-                : `http://localhost:5001/${url.replace(/^\/+/, "")}`;
+                : `${API_URL}/${url.replace(/^\/+/, "")}`;
 
               return (
                 <div key={idx}>
@@ -129,7 +130,7 @@ function CourseDetail() {
 
               const finalLink = link.startsWith("http")
                 ? link
-                : `http://localhost:5001/${link.replace(/^\/+/, "")}`;
+                : `${API_URL}/${link.replace(/^\/+/, "")}`;
 
               return (
                 <li key={idx}>
@@ -157,7 +158,7 @@ function CourseDetail() {
           (() => {
             const filePath = course.thumbnail.startsWith("http")
               ? course.thumbnail
-              : `http://localhost:5001/${course.thumbnail.replace(/^\/+/, "")}`;
+              : `${API_URL}/${course.thumbnail.replace(/^\/+/, "")}`;
 
             return (
               <div className="mt-4">
