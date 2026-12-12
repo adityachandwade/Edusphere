@@ -206,6 +206,7 @@ function ManageCourses() {
               <div className="mt-3 flex gap-2">
                 <button onClick={() => handleEdit(c)} className="px-3 py-1 bg-yellow-500 text-white rounded-lg">Edit</button>
                 <button onClick={() => handleDelete(c._id)} className="px-3 py-1 bg-red-600 text-white rounded-lg">Delete</button>
+                <button onClick={() => navigate(`/instructor/assignments/${c._id}`)} className="px-3 py-1 bg-blue-600 text-white rounded-lg">Assignments</button>
               </div>
             </div>
           ))}

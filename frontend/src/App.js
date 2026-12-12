@@ -17,7 +17,7 @@ import Profile from "./components/Profile";
 
 // Instructor Pages
 import ManageCourses from "./pages/ManageCourses";
-import ManageAssignments from "./pages/ManageAssignments";
+import InstructorAssignments from "./pages/InstructorAssignments";
 import EnrolledStudents from "./pages/EnrolledStudents";
 
 // Student Pages
@@ -29,7 +29,7 @@ import CourseDetail from "./pages/CourseDetail";
 // Admin Pages
 import ManageUsers from "./pages/ManageUsers";
 import SystemSettings from "./pages/SystemSettings";
-import StudentPerformance from "./pages/StudentPerformance";
+
 
 function App() {
   return (
@@ -80,7 +80,7 @@ function App() {
               }
             />
 
-            <Route path="/assignments" element={<Assignments />} />
+            <Route path="/assignments" element={<PrivateRoute role="student"><Assignments /></PrivateRoute>} />
             <Route
               path="/assignments/:courseId"
               element={
@@ -123,7 +123,7 @@ function App() {
               path="/instructor/assignments/:courseId"
               element={
                 <PrivateRoute role="instructor">
-                  <ManageAssignments />
+                  <InstructorAssignments />
                 </PrivateRoute>
               }
             />
@@ -161,14 +161,7 @@ function App() {
                 </PrivateRoute>
               }
             />
-            <Route
-              path="/student-performance"
-              element={
-                <PrivateRoute role="instructor">
-                  <StudentPerformance />
-                </PrivateRoute>
-              }
-            />
+            
 
             {/* Profile */}
             <Route
