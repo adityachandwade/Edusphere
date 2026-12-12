@@ -1,86 +1,70 @@
-import { API_URL } from "../apiConfig";
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { FiArrowRight } from "react-icons/fi";
+import { assetUrl } from "../apiConfig";
 
 function DashboardCard({
   title,
   description,
   route,
   count,
+  icon: Icon,
   thumbnail,
-  videoUrl,       // 👈 new
-  resourceLink,   // 👈 new
-  filePath        // 👈 new
+  videoUrl,
+  resourceLink,
+  filePath,
 }) {
   const navigate = useNavigate();
 
   const handleClick = (e) => {
-    // don’t trigger navigation if clicking on a link or button
-    if (e.target.tagName === "BUTTON" || e.target.tagName === "A" || e.target.tagName === "VIDEO") return;
+    if (["BUTTON", "A", "VIDEO"].includes(e.target.tagName)) return;
     if (route) navigate(route);
   };
 
   return (
     <div
       onClick={handleClick}
-      className="cursor-pointer bg-white p-5 rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between relative transform hover:-translate-y-1 hover:scale-105"
+      className={`card p-5 flex flex-col transition-all duration-200 ${
+        route ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-200" : ""
+      }`}
     >
       {thumbnail && (
-        <img
-          src={thumbnail}
-          alt={title}
-          className="w-full h-32 object-cover rounded-lg mb-4"
-        />
+        <img src={thumbnail} alt={title} className="w-full h-32 object-cover rounded-xl mb-4" />
       )}
 
-      <div className="flex justify-between items-center mb-2">
-        <h3 className="text-lg font-semibold">{title}</h3>
-        {count !== undefined && (
-          <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-bold text-sm">
-            {count}
-          </span>
-        )}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {Icon && (
+            <span className="grid place-items-center w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600">
+              <Icon size={20} />
+            </span>
+          )}
+          <h3 className="text-base font-semibold text-slate-800">{title}</h3>
+        </div>
+        {count !== undefined && <span className="badge bg-indigo-50 text-indigo-700">{count}</span>}
       </div>
 
-      {description && (
-        <p className="text-gray-500 text-sm line-clamp-3">{description}</p>
-      )}
+      {description && <p className="text-sm text-slate-500 mt-3 line-clamp-3">{description}</p>}
 
-      {/* 👇 show uploaded content */}
       {videoUrl && (
-        <video controls className="mt-3 w-full rounded-lg">
+        <video controls className="mt-3 w-full rounded-xl">
           <source src={videoUrl} type="video/mp4" />
-          Your browser does not support the video tag.
         </video>
       )}
-
       {resourceLink && (
-        <a
-          href={resourceLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2 text-blue-600 hover:underline"
-        >
-          View Resource
+        <a href={resourceLink} target="_blank" rel="noopener noreferrer" className="mt-2 text-sm text-indigo-600 hover:underline">
+          View resource
         </a>
       )}
-
       {filePath && (
-        <a
-          href={`${API_URL}/${filePath}`} // adjust if different
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2 text-green-600 hover:underline"
-        >
-          Download File
+        <a href={assetUrl(filePath)} target="_blank" rel="noopener noreferrer" className="mt-2 text-sm text-emerald-600 hover:underline">
+          Download file
         </a>
       )}
 
       {route && (
-        <div className="mt-4 text-right">
-          <span className="text-blue-500 font-medium hover:underline">
-            Go →
-          </span>
+        <div className="mt-4 flex items-center gap-1 text-sm font-medium text-indigo-600">
+          Open <FiArrowRight size={16} />
         </div>
       )}
     </div>

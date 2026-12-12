@@ -1,120 +1,63 @@
-import { API_URL } from "../apiConfig";
-// src/components/InstructorDashboard.js
 import React, { useContext, useEffect, useState } from "react";
+import axios from "axios";
+import { FiBookOpen, FiUsers } from "react-icons/fi";
 import { AuthContext } from "../context/AuthContext";
 import DashboardCard from "./DashboardCard";
-import axios from "axios";
-import { jwtDecode } from "jwt-decode";
-import { toast } from "react-toastify";
+import { WelcomeBanner, StatCard } from "./ui";
+import { API_URL } from "../apiConfig";
 
 function InstructorDashboard() {
-  const { userName, logout } = useContext(AuthContext);
-
+  const { userName } = useContext(AuthContext);
   const [stats, setStats] = useState({ courses: 0, students: 0 });
   const [loading, setLoading] = useState(true);
 
-  const instructorLinks = [
-    {
-      title: "Manage Courses",
-      description: "Add, edit, or remove your courses.",
-      route: "/instructor/courses",
-    },
-    {
-      title: "Enrolled Students",
-      description: "View students enrolled in your courses.",
-      route: "/instructor/enrolled-students",
-    },
-  ];
-
   useEffect(() => {
-    const fetchStats = async () => {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-    
-      let instructorId;
+    const load = async () => {
+      const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
       try {
-        const decoded = jwtDecode(token);
-        instructorId = decoded.id;
-        const now = Date.now() / 1000;
-        if (decoded.exp && decoded.exp < now) {
-          toast.error("Session expired. Please log in again.");
-          logout();
-          return;
-        }
-      } catch (err) {
-        console.error("Invalid token:", err);
-        logout();
-        return;
-      }
-
-      try {
-        // get instructor’s courses
-        const coursesRes = await axios.get(
-          `${API_URL}/api/courses/my-courses`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-        const instructorCourses = coursesRes.data.courses || [];
-
-        // get enrollments for these courses
-        const enrollRes = await axios.get(
-          `${API_URL}/api/enrollments/instructor`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-        const studentIds = enrollRes.data.map(e => e.studentId._id);
-        const uniqueStudents = [...new Set(studentIds)];
-
-        setStats({
-          courses: instructorCourses.length,
-          students: uniqueStudents.length,
-        });
+        const [coursesRes, enrollRes] = await Promise.all([
+          axios.get(`${API_URL}/api/courses/my-courses`, { headers }),
+          axios.get(`${API_URL}/api/enrollments/instructor`, { headers }),
+        ]);
+        const courses = coursesRes.data.courses || [];
+        const studentIds = (enrollRes.data || []).map((e) => e.studentId?._id).filter(Boolean);
+        setStats({ courses: courses.length, students: new Set(studentIds).size });
       } catch (err) {
         console.error("Error fetching instructor stats:", err);
       } finally {
         setLoading(false);
       }
     };
-
-    fetchStats();
-  }, [logout]);
+    load();
+  }, []);
 
   return (
     <div className="space-y-6">
-      {/* Welcome & Stats */}
-      <div className="bg-white p-6 rounded-xl shadow-md">
-        <h3 className="text-2xl font-bold text-gray-800 mb-2">
-          Welcome, {userName || "Instructor"} 👩‍🏫
-        </h3>
-        <p className="text-gray-600">
-          Manage your courses and view enrolled students here.
-        </p>
+      <WelcomeBanner
+        name={`${userName || "Instructor"} 👩‍🏫`}
+        text="Create courses, set assignments and grade your students' work."
+      />
 
-        {!loading && (
-          <div className="flex gap-6 mt-4 flex-wrap">
-            <div className="bg-blue-100 text-blue-800 p-4 rounded-lg shadow flex-1 text-center min-w-[120px]">
-              <h4 className="font-semibold">Courses</h4>
-              <p className="text-2xl font-bold">{stats.courses}</p>
-            </div>
-            <div className="bg-yellow-100 text-yellow-800 p-4 rounded-lg shadow flex-1 text-center min-w-[120px]">
-              <h4 className="font-semibold">Students</h4>
-              <p className="text-2xl font-bold">{stats.students}</p>
-            </div>
-          </div>
-        )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <StatCard label="My courses" value={stats.courses} icon={FiBookOpen} tone="indigo" loading={loading} />
+        <StatCard label="Students" value={stats.students} icon={FiUsers} tone="amber" loading={loading} />
       </div>
 
-      {/* Dashboard Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {instructorLinks.map((link, index) => {
-          let count;
-          if (link.title === "Manage Courses") count = stats.courses;
-          if (link.title === "Enrolled Students") count = stats.students;
-
-          return <DashboardCard key={index} {...link} count={count} />;
-        })}
+        <DashboardCard
+          title="Manage courses"
+          description="Add, edit or remove your courses, and open a course's assignments from there."
+          route="/instructor/courses"
+          icon={FiBookOpen}
+          count={stats.courses}
+        />
+        <DashboardCard
+          title="Enrolled students"
+          description="See who is enrolled in your courses."
+          route="/instructor/enrolled-students"
+          icon={FiUsers}
+          count={stats.students}
+        />
       </div>
     </div>
   );

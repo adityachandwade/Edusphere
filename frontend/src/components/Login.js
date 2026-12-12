@@ -1,99 +1,104 @@
-import { API_URL } from "../apiConfig";
-// src/components/Login.js
 import React, { useState, useContext } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 import { AuthContext } from "../context/AuthContext";
+import AuthLayout from "../layouts/AuthLayout";
+import { API_URL } from "../apiConfig";
+
+const HOME = {
+  student: "/student-dashboard",
+  instructor: "/instructor-dashboard",
+  admin: "/admin-dashboard",
+};
 
 function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
+  const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { login } = useContext(AuthContext); // ✅ use AuthContext
+  const { login } = useContext(AuthContext);
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
       const res = await axios.post(`${API_URL}/api/users/login`, form);
-
-      const { token, user } = res.data; // assuming backend sends { token, user: { role, name, ... } }
-
-      // ✅ Use AuthContext login
+      const { token, user } = res.data;
       login(token, user.role, user.name);
-
       toast.success("Login successful!");
-
-      // Redirect based on role
-      if (user.role === "student") {
-        navigate("/student-dashboard");
-      } else if (user.role === "instructor") {
-        navigate("/instructor-dashboard");
-      } else if (user.role === "admin") {
-        navigate("/admin-dashboard");
-      } else {
-        navigate("/dashboard");
-      }
+      navigate(HOME[user.role] || "/dashboard");
     } catch (err) {
-      if (err.response) {
-        toast.error(err.response.data.message || "Login failed");
-      } else {
-        toast.error("Invalid email or password!");
-      }
+      toast.error(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          "Could not reach the server. Try again."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-r from-blue-500 to-indigo-600">
-      <div className="w-full max-w-md bg-white shadow-lg rounded-2xl p-8">
-        <h2 className="text-3xl font-bold mb-6 text-center text-gray-800">
-          Welcome Back
-        </h2>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Log in to continue to your dashboard."
+      footer={
+        <>
+          Don't have an account?{" "}
+          <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+            Register
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
           <input
             name="email"
             type="email"
             value={form.email}
             onChange={handleChange}
-            placeholder="Email Address"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:outline-none"
+            placeholder="you@example.com"
+            className="input"
+            autoComplete="email"
             required
           />
+        </div>
 
-          <input
-            name="password"
-            type="password"
-            value={form.password}
-            onChange={handleChange}
-            placeholder="Password"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:outline-none"
-            required
-          />
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <div className="relative">
+            <input
+              name="password"
+              type={showPw ? "text" : "password"}
+              value={form.password}
+              onChange={handleChange}
+              placeholder="Your password"
+              className="input pr-10"
+              autoComplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPw(!showPw)}
+              className="absolute inset-y-0 right-3 text-slate-400 hover:text-slate-600"
+              aria-label={showPw ? "Hide password" : "Show password"}
+            >
+              {showPw ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+            </button>
+          </div>
+        </div>
 
-          <button
-            type="submit"
-            className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition duration-300 font-medium"
-          >
-            Login
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-gray-600">
-          Don’t have an account?{" "}
-          <span
-            onClick={() => navigate("/register")}
-            className="text-indigo-600 font-medium cursor-pointer hover:underline"
-          >
-            Register
-          </span>
-        </p>
-      </div>
-    </div>
+        <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
+          {loading ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }
 

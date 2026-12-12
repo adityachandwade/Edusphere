@@ -1,72 +1,64 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
-import FeatureLayout from "../layouts/FeatureLayout";
+import { FiUsers, FiBookOpen, FiLayers, FiShield, FiSettings, FiUserCheck } from "react-icons/fi";
+import { AuthContext } from "../context/AuthContext";
 import DashboardCard from "./DashboardCard";
+import { WelcomeBanner, StatCard } from "./ui";
 import { API_URL } from "../apiConfig";
 
 function AdminDashboard() {
-  const token = localStorage.getItem("token");
-  const [stats, setStats] = useState({
-    students: 0,
-    instructors: 0,
-    admins: 0,
-    courses: 0,
-    enrollments: 0,
-  });
+  const { userName } = useContext(AuthContext);
+  const [stats, setStats] = useState({ students: 0, instructors: 0, admins: 0, courses: 0, enrollments: 0 });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchStats = async () => {
+    const load = async () => {
       try {
         const res = await axios.get(`${API_URL}/api/admin/stats`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
         setStats(res.data);
       } catch (err) {
         console.error(err);
         toast.error("Failed to fetch stats");
+      } finally {
+        setLoading(false);
       }
     };
-    fetchStats();
-  }, [token]);
+    load();
+  }, []);
 
   const totalUsers = stats.students + stats.instructors + stats.admins;
 
-  const statCards = [
-    { label: "Students", value: stats.students, color: "bg-blue-100" },
-    { label: "Instructors", value: stats.instructors, color: "bg-yellow-100" },
-    { label: "Admins", value: stats.admins, color: "bg-red-100" },
-    { label: "Courses", value: stats.courses, color: "bg-green-100" },
-    { label: "Enrollments", value: stats.enrollments, color: "bg-purple-100" },
-  ];
-
   return (
-    <FeatureLayout>
-      <h2 className="text-2xl font-bold mb-4">Admin Dashboard</h2>
+    <div className="space-y-6">
+      <WelcomeBanner name={`${userName || "Admin"} 🛡️`} text="Overview of everything happening on EduSphere." />
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-        {statCards.map((s) => (
-          <div key={s.label} className={`${s.color} p-4 rounded-lg shadow text-center`}>
-            <h4 className="font-semibold">{s.label}</h4>
-            <p className="text-2xl font-bold">{s.value}</p>
-          </div>
-        ))}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <StatCard label="Students" value={stats.students} icon={FiUsers} tone="indigo" loading={loading} />
+        <StatCard label="Instructors" value={stats.instructors} icon={FiUserCheck} tone="amber" loading={loading} />
+        <StatCard label="Admins" value={stats.admins} icon={FiShield} tone="rose" loading={loading} />
+        <StatCard label="Courses" value={stats.courses} icon={FiBookOpen} tone="green" loading={loading} />
+        <StatCard label="Enrollments" value={stats.enrollments} icon={FiLayers} tone="violet" loading={loading} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <DashboardCard
-          title="Manage Users"
+          title="Manage users"
           description="View, add or remove students, instructors and admins."
           route="/manage-users"
-          count={totalUsers}
+          icon={FiUsers}
+          count={loading ? undefined : totalUsers}
         />
         <DashboardCard
-          title="System Settings"
+          title="System settings"
           description="Configure the platform."
           route="/system-settings"
+          icon={FiSettings}
         />
       </div>
-    </FeatureLayout>
+    </div>
   );
 }
 
