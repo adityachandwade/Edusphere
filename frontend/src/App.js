@@ -4,178 +4,83 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 import { AuthProvider } from "./context/AuthContext";
-import Navbar from "./components/Navbar";
+import AppShell from "./layouts/AppShell";
 import PrivateRoute from "./components/PrivateRoute";
 
 import Register from "./components/Register";
 import Login from "./components/Login";
-import Dashboard from "./components/Dashboard";
 import StudentDashboard from "./components/StudentDashboard";
 import InstructorDashboard from "./components/InstructorDashboard";
 import AdminDashboard from "./components/AdminDashboard";
 import Profile from "./components/Profile";
 
-// Instructor Pages
+// Instructor pages
 import ManageCourses from "./pages/ManageCourses";
 import InstructorAssignments from "./pages/InstructorAssignments";
 import EnrolledStudents from "./pages/EnrolledStudents";
 
-// Student Pages
+// Student pages
 import Courses from "./pages/Courses";
 import Assignments from "./pages/Assignments";
 import MyEnrollments from "./pages/MyEnrollments";
 import CourseDetail from "./pages/CourseDetail";
 
-// Admin Pages
+// Admin pages
 import ManageUsers from "./pages/ManageUsers";
 import SystemSettings from "./pages/SystemSettings";
 
+const HOME = {
+  student: "/student-dashboard",
+  instructor: "/instructor-dashboard",
+  admin: "/admin-dashboard",
+};
+
+function RoleRedirect() {
+  const role = localStorage.getItem("userRole");
+  return <Navigate to={HOME[role] || "/login"} replace />;
+}
+
+const guard = (role, element) => <PrivateRoute role={role}>{element}</PrivateRoute>;
 
 function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="min-h-screen bg-gray-50">
-          <Navbar />
+        <Routes>
+          {/* Public */}
+          <Route path="/" element={<Navigate to="/login" />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
 
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<Navigate to="/login" />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/login" element={<Login />} />
+          {/* Everything below shares the sidebar layout */}
+          <Route element={<AppShell />}>
+            <Route path="/dashboard" element={<RoleRedirect />} />
+            <Route path="/profile" element={guard(undefined, <Profile />)} />
 
-            {/* Generic Dashboard */}
-            <Route
-              path="/dashboard"
-              element={
-                <PrivateRoute>
-                  <Dashboard />
-                </PrivateRoute>
-              }
-            />
+            {/* Student */}
+            <Route path="/student-dashboard" element={guard("student", <StudentDashboard />)} />
+            <Route path="/courses" element={guard("student", <Courses />)} />
+            <Route path="/courses/:id" element={guard("student", <CourseDetail />)} />
+            <Route path="/assignments" element={guard("student", <Assignments />)} />
+            <Route path="/assignments/:courseId" element={guard("student", <Assignments />)} />
+            <Route path="/my-enrollments" element={guard("student", <MyEnrollments />)} />
 
-            {/* Student Routes */}
-            <Route
-              path="/student-dashboard"
-              element={
-                <PrivateRoute role="student">
-                  <StudentDashboard />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/courses"
-              element={
-                <PrivateRoute role="student">
-                  <Courses />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/courses/:id"
-              element={
-                <PrivateRoute role="student">
-                  <CourseDetail />
-                </PrivateRoute>
-              }
-            />
+            {/* Instructor */}
+            <Route path="/instructor-dashboard" element={guard("instructor", <InstructorDashboard />)} />
+            <Route path="/instructor/courses" element={guard("instructor", <ManageCourses />)} />
+            <Route path="/instructor/assignments/:courseId" element={guard("instructor", <InstructorAssignments />)} />
+            <Route path="/instructor/enrolled-students" element={guard("instructor", <EnrolledStudents />)} />
 
-            <Route path="/assignments" element={<PrivateRoute role="student"><Assignments /></PrivateRoute>} />
-            <Route
-              path="/assignments/:courseId"
-              element={
-                <PrivateRoute role="student">
-                  <Assignments />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/my-enrollments"
-              element={
-                <PrivateRoute role="student">
-                  <MyEnrollments />
-                </PrivateRoute>
-              }
-            />
-            
+            {/* Admin */}
+            <Route path="/admin-dashboard" element={guard("admin", <AdminDashboard />)} />
+            <Route path="/manage-users" element={guard("admin", <ManageUsers />)} />
+            <Route path="/system-settings" element={guard("admin", <SystemSettings />)} />
+          </Route>
 
-            {/* Instructor Routes */}
-            <Route
-              path="/instructor-dashboard"
-              element={
-                <PrivateRoute role="instructor">
-                  <InstructorDashboard />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/instructor/courses"
-              element={
-                <PrivateRoute role="instructor">
-                  <ManageCourses />
-                </PrivateRoute>
-              }
-            />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
 
-            
-
-            <Route
-              path="/instructor/assignments/:courseId"
-              element={
-                <PrivateRoute role="instructor">
-                  <InstructorAssignments />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/instructor/enrolled-students"
-              element={
-                <PrivateRoute role="instructor">
-                  <EnrolledStudents />
-                </PrivateRoute>
-              }
-            />
-
-            {/* Admin Routes */}
-            <Route
-              path="/admin-dashboard"
-              element={
-                <PrivateRoute role="admin">
-                  <AdminDashboard />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/manage-users"
-              element={
-                <PrivateRoute role="admin">
-                  <ManageUsers />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/system-settings"
-              element={
-                <PrivateRoute role="admin">
-                  <SystemSettings />
-                </PrivateRoute>
-              }
-            />
-            
-
-            {/* Profile */}
-            <Route
-              path="/profile"
-              element={
-                <PrivateRoute>
-                  <Profile />
-                </PrivateRoute>
-              }
-            />
-          </Routes>
-
-          <ToastContainer position="top-right" autoClose={2000} />
-        </div>
+        <ToastContainer position="top-right" autoClose={2000} />
       </Router>
     </AuthProvider>
   );
