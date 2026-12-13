@@ -8,6 +8,8 @@ const User = require("../models/User");
 const authMiddleware = require("../middleware/authMiddleware");
 const Submission = require("../models/Submission");
 const AdminLog = require("../models/AdminLog");
+const QuizResult = require("../models/QuizResult");
+const crypto = require("crypto");
 
 const requireAdmin = (req, res, next) => {
   if (req.user.role !== "admin") {
@@ -80,6 +82,7 @@ router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
     if (user.role === "student") {
       await Enrollment.deleteMany({ studentId: user._id });
       await Submission.deleteMany({ studentId: user._id });
+      await QuizResult.deleteMany({ studentId: user._id });
     }
     await user.deleteOne();logAdmin(req.user.id, `Deleted ${user.role} account`, `${user.name} (${user.email})`);
     res.json({ message: "User deleted" });
@@ -149,6 +152,32 @@ router.get("/activity", authMiddleware, requireAdmin, async (req, res) => {
       .populate("adminId", "name")
       .lean();
     res.json(logs);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+const generateTempPassword = () => {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // no look-alike characters
+  return Array.from(crypto.randomBytes(10), (b) => alphabet[b % alphabet.length]).join("");
+};
+
+router.put("/users/:id/reset-password", authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (String(user._id) === String(req.user.id)) {
+      return res.status(400).json({ message: "Use your Profile page to change your own password" });
+    }
+
+    const tempPassword = generateTempPassword();
+    user.password = await bcrypt.hash(tempPassword, 10);
+    user.mustChangePassword = true;
+    await user.save();
+
+    logAdmin(req.user.id, "Reset the password of", `${user.name} (${user.email})`);
+    res.json({ tempPassword });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });

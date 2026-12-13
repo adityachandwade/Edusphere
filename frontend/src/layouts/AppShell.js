@@ -1,11 +1,12 @@
 import React, { useContext, useState } from "react";
-import { NavLink, Outlet, Navigate, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, Navigate, Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
-  FiGrid, FiBookOpen, FiLayers, FiFileText, FiUsers,
-  FiSettings, FiUser, FiLogOut, FiMenu, FiX, FiTrendingUp,
+  FiGrid, FiBookOpen, FiLayers, FiFileText, FiHelpCircle, FiTrendingUp, FiUsers,
+  FiSettings, FiUser, FiLogOut, FiMenu, FiX, FiTool, FiAlertTriangle, FiKey, FiInfo,
 } from "react-icons/fi";
 import { AuthContext } from "../context/AuthContext";
+import { useSettings } from "../context/SettingsContext";
 
 const NAV = {
   student: [
@@ -13,6 +14,7 @@ const NAV = {
     { to: "/courses", label: "Browse courses", icon: FiBookOpen },
     { to: "/my-enrollments", label: "My enrollments", icon: FiLayers },
     { to: "/assignments", label: "Assignments", icon: FiFileText },
+    { to: "/quizzes", label: "Quizzes", icon: FiHelpCircle },
     { to: "/performance", label: "My performance", icon: FiTrendingUp },
   ],
   instructor: [
@@ -36,7 +38,9 @@ const linkClass = ({ isActive }) =>
 
 export default function AppShell() {
   const { token, userName, logout } = useContext(AuthContext);
+  const { settings, refreshSettings } = useSettings();
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
 
   const role = localStorage.getItem("userRole");
@@ -44,23 +48,45 @@ export default function AppShell() {
     return <Navigate to="/login" replace />;
   }
 
-  const links = NAV[role] || [];
-  const initial = (userName || "U").charAt(0).toUpperCase();
-
   const handleLogout = () => {
     logout();
     localStorage.removeItem("userRole");
+    localStorage.removeItem("mustChangePassword");
     toast.success("Logged out successfully!");
     navigate("/login");
   };
 
+  // Everyone except admins sees this while maintenance mode is on
+  if (settings.maintenanceMode && role !== "admin") {
+    return (
+      <div className="min-h-screen grid place-items-center bg-slate-50 p-6">
+        <div className="card max-w-md w-full p-8 text-center">
+          <span className="mx-auto grid place-items-center w-14 h-14 rounded-2xl bg-amber-50 text-amber-600">
+            <FiTool size={26} />
+          </span>
+          <h1 className="mt-4 text-2xl font-bold text-slate-800">We'll be right back</h1>
+          <p className="mt-2 text-slate-500">
+            {settings.maintenanceMessage || "The site is temporarily unavailable."}
+          </p>
+          <div className="mt-6 flex gap-3 justify-center">
+            <button onClick={refreshSettings} className="btn-primary">Check again</button>
+            <button onClick={handleLogout} className="btn-secondary">Log out</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const links = NAV[role] || [];
+  const initial = (userName || "U").charAt(0).toUpperCase();
+  const centre = settings.centreName || "EduSphere";
+  const mustChange =
+    localStorage.getItem("mustChangePassword") === "1" && location.pathname !== "/profile";
+
   return (
     <div className="min-h-screen bg-slate-50 lg:flex">
       {open && (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-          onClick={() => setOpen(false)}
-        />
+        <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
       )}
 
       {/* Sidebar */}
@@ -70,11 +96,11 @@ export default function AppShell() {
         }`}
       >
         <div className="h-16 flex items-center justify-between px-5 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <span className="grid place-items-center w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold">
-              E
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="grid place-items-center w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold shrink-0">
+              {centre.charAt(0).toUpperCase()}
             </span>
-            <span className="text-lg font-bold text-slate-800">EduSphere</span>
+            <span className="text-lg font-bold text-slate-800 truncate">{centre}</span>
           </div>
           <button className="lg:hidden text-slate-500" onClick={() => setOpen(false)}>
             <FiX size={20} />
@@ -123,6 +149,30 @@ export default function AppShell() {
             </span>
           </div>
         </header>
+
+        {/* Banners */}
+        {settings.maintenanceMode && role === "admin" && (
+          <div className="flex items-center justify-center gap-2 bg-rose-600 px-4 py-2 text-sm font-medium text-white">
+            <FiAlertTriangle size={16} />
+            Maintenance mode is ON. Only admins can use the site.
+            <Link to="/system-settings" className="underline">Turn off</Link>
+          </div>
+        )}
+        {settings.announcementEnabled && settings.announcementText && (
+          <div className="flex items-center justify-center gap-2 bg-indigo-600 px-4 py-2 text-sm text-white">
+            <FiInfo size={16} className="shrink-0" />
+            <span>{settings.announcementText}</span>
+          </div>
+        )}
+        {mustChange && (
+          <Link
+            to="/profile"
+            className="flex items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-200 transition-colors"
+          >
+            <FiKey size={16} />
+            You're using a temporary password. Tap here to set your own.
+          </Link>
+        )}
 
         <main className="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
           <Outlet />

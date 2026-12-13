@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { FiPlus, FiEdit2, FiTrash2, FiFileText, FiBookOpen, FiX } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiFileText, FiBookOpen, FiX, FiHelpCircle } from "react-icons/fi";
 import CourseCard from "../components/CourseCard";
 import { PageHeader, EmptyState, CardSkeleton } from "../components/ui";
 import { API_URL } from "../apiConfig";
@@ -199,6 +199,9 @@ function ManageCourses() {
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => navigate(`/instructor/assignments/${c._id}`)} className="btn-primary !px-3 !py-1.5">
                     <FiFileText size={14} /> Assignments
+                  </button>
+                  <button onClick={() => navigate(`/instructor/quizzes/${c._id}`)} className="btn-primary !px-3 !py-1.5">
+                    <FiHelpCircle size={14} /> Quizzes
                   </button>
                   <button onClick={() => navigate(`/instructor/courses?edit=${c._id}`)} className="btn-secondary !px-3 !py-1.5">
                     <FiEdit2 size={14} /> Edit

@@ -3,65 +3,98 @@ const express = require("express");
 const mongoose = require("mongoose");
 require("dotenv").config();
 const cors = require("cors");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 const morgan = require("morgan");
 const fs = require("fs");
 const path = require("path");
 
-const adminRoutes = require("./routes/adminRoutes");
-const submissionRoutes = require("./routes/submissionRoutes");
 const userRoutes = require("./routes/UserRoutes");
 const courseRoutes = require("./routes/CourseRoutes");
 const enrollmentRoutes = require("./routes/enrollmentRoutes");
 const assignmentRoutes = require("./routes/assignmentRoutes");
-const authMiddleware = require("./middleware/authMiddleware");
+const adminRoutes = require("./routes/adminRoutes");
+const submissionRoutes = require("./routes/submissionRoutes");
+const quizRoutes = require("./routes/quizRoutes");
+const settingsRoutes = require("./routes/settingsRoutes");
+const maintenanceGuard = require("./middleware/maintenanceGuard");
 
 const app = express();
+app.set("trust proxy", 1); // hosting platforms sit behind a proxy
 
-// ✅ Ensure required upload directories exist
-const uploadBase = path.join(__dirname, "uploads");
-const thumbnailDir = path.join(uploadBase, "thumbnails");
+// Upload folders
+fs.mkdirSync(path.join(__dirname, "uploads", "thumbnails"), { recursive: true });
 
-if (!fs.existsSync(uploadBase)) {
-  fs.mkdirSync(uploadBase);
-  console.log("📁 Created uploads/ folder");
-}
-
-if (!fs.existsSync(thumbnailDir)) {
-  fs.mkdirSync(thumbnailDir);
-  console.log("📁 Created uploads/thumbnails/ folder");
-}
-
-// ✅ Global Middlewares
+// Security + logging
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } })); // allow images on the frontend
 app.use(morgan("dev"));
 
-app.use(cors({
-  origin: process.env.CLIENT_URL || "http://localhost:3000",
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  credentials: true,
-  allowedHeaders: ["Content-Type", "Authorization"]
-}));
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
+  .split(",")
+  .map((s) => s.trim());
 
-app.options("*", cors()); // Handle preflight requests
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    credentials: true,
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 app.use(express.json());
 app.disable("etag");
 
-// ✅ Static file serving (for course thumbnails / files)
+// Only FAILED logins count towards the limits
+const tooMany = { error: "Too many failed attempts. Please wait a few minutes and try again." };
+app.use(
+  "/api/users/login",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100, // per network
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: tooMany,
+  })
+);
+app.use(
+  "/api/users/login",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10, // per account
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => String(req.body?.email || "").toLowerCase(),
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: tooMany,
+  })
+);
+app.use(
+  "/api/users/register",
+  rateLimit({ windowMs: 60 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { error: "Too many sign-ups from this network. Try again later." } })
+);
+
+// Static files
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// ✅ Routes
+app.get("/api/health", (req, res) => res.json({ ok: true }));
+
+// Maintenance switch (admins bypass it)
+app.use("/api", maintenanceGuard);
+
+// Routes
 app.use("/api/users", userRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/enrollments", enrollmentRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/submissions", submissionRoutes);
+app.use("/api/quizzes", quizRoutes);
+app.use("/api/settings", settingsRoutes);
 
-app.get("/api/dashboard", authMiddleware, (req, res) => {
-  res.json({ message: `Welcome to the dashboard, user ${req.user.id}!` });
-});
-
-// ✅ MongoDB connection
-mongoose.connect(process.env.MONGO_URI)
+// MongoDB
+mongoose
+  .connect(process.env.MONGO_URI)
   .then(() => console.log("✅ MongoDB connected"))
   .catch((err) => console.error("❌ MongoDB connection error:", err));
 

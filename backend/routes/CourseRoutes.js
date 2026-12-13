@@ -9,6 +9,8 @@ const authMiddleware = require("../middleware/authMiddleware");
 const Enrollment = require("../models/Enrollment");
 const Assignment = require("../models/Assignment");
 const Submission = require("../models/Submission");
+const Quiz = require("../models/Quiz");
+const QuizResult = require("../models/QuizResult");
 const instructorOnly = (req, res, next) =>
   req.user.role === "instructor"
     ? next()
@@ -160,6 +162,8 @@ router.delete("/:id", verifyToken, instructorOnly, async (req, res) => {
     await Submission.deleteMany({ assignmentId: { $in: assignments.map((a) => a._id) } });
     await Assignment.deleteMany({ courseId: course._id });
     await Enrollment.deleteMany({ courseId: course._id });
+    await QuizResult.deleteMany({ courseId: course._id });
+    await Quiz.deleteMany({ courseId: course._id });
 
     res.json({ success: true, message: "Course deleted successfully" });
   } catch (error) {

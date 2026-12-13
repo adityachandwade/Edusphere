@@ -4,6 +4,8 @@ const path = require("path");
 const express = require("express");
 const multer = require("multer");
 const router = express.Router();
+const { getSettings } = require("../utils/settings");
+
 
 const Assignment = require("../models/Assignment");
 const Submission = require("../models/Submission");
@@ -206,6 +208,9 @@ router.post("/:assignmentId/submit", authMiddleware, uploadSingle, async (req, r
   try {
     if (req.user.role !== "student") {
       return res.status(403).json({ message: "Only students can submit" });
+    }
+    if ((await getSettings()).pauseSubmissions) {
+      return res.status(403).json({ message: "Submissions are paused right now. Please check back later." });
     }
     const assignment = await Assignment.findById(req.params.assignmentId);
     if (!assignment) return res.status(404).json({ message: "Assignment not found" });

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { FiUserPlus, FiTrash2, FiUsers, FiX } from "react-icons/fi";
+import { FiUserPlus, FiTrash2, FiUsers, FiX, FiKey, FiCopy } from "react-icons/fi";
 import { PageHeader, SearchBox, Avatar, RoleBadge, EmptyState } from "../components/ui";
 import { API_URL } from "../apiConfig";
 
@@ -17,6 +17,7 @@ function ManageUsers() {
   const [submitting, setSubmitting] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [resetInfo, setResetInfo] = useState(null);
 
   useEffect(() => {
     const load = async () => {
@@ -82,6 +83,27 @@ function ManageUsers() {
     }
   };
 
+  const handleReset = async (user) => {
+    if (!window.confirm(`Reset the password for ${user.name}? Their old password will stop working.`)) return;
+    try {
+      const res = await axios.put(`${API_URL}/api/admin/users/${user._id}/reset-password`, {}, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setResetInfo({ name: user.name, password: res.data.tempPassword });
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to reset password");
+    }
+  };
+
+  const copyPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(resetInfo.password);
+      toast.success("Copied!");
+    } catch {
+      toast.info("Select the password and copy it manually.");
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -107,7 +129,7 @@ function ManageUsers() {
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <input name="name" value={formData.name} onChange={handleChange} placeholder="Full name" className="input" required />
             <input name="email" type="email" value={formData.email} onChange={handleChange} placeholder="Email" className="input" required />
-            <input name="password" type="password" value={formData.password} onChange={handleChange} placeholder="Password" className="input" minLength={6} required />
+            <input name="password" type="password" value={formData.password} onChange={handleChange} placeholder="Password (min 6 characters)" className="input" minLength={6} required />
             <select name="role" value={formData.role} onChange={handleChange} className="input">
               <option value="student">Student</option>
               <option value="instructor">Instructor</option>
@@ -176,11 +198,20 @@ function ManageUsers() {
                     <td className="px-5 py-3 text-slate-500">
                       {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}
                     </td>
-                    <td className="px-5 py-3 text-right">
+                    <td className="px-5 py-3 text-right whitespace-nowrap">
+                      <button
+                        onClick={() => handleReset(u)}
+                        className="inline-grid place-items-center w-9 h-9 rounded-xl text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                        aria-label={`Reset password for ${u.name}`}
+                        title="Reset password"
+                      >
+                        <FiKey size={16} />
+                      </button>
                       <button
                         onClick={() => handleDelete(u)}
                         className="inline-grid place-items-center w-9 h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
                         aria-label={`Delete ${u.name}`}
+                        title="Delete user"
                       >
                         <FiTrash2 size={16} />
                       </button>
@@ -189,6 +220,30 @@ function ManageUsers() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {resetInfo && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onClick={() => setResetInfo(null)}
+        >
+          <div className="card w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-slate-800">Temporary password</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              for {resetInfo.name}. Share it with them. It's shown only once.
+            </p>
+            <div className="mt-4 flex items-center gap-2">
+              <code className="flex-1 rounded-xl bg-slate-100 px-4 py-3 text-lg font-mono tracking-wider text-slate-800 select-all">
+                {resetInfo.password}
+              </code>
+              <button onClick={copyPassword} className="btn-secondary">
+                <FiCopy size={16} /> Copy
+              </button>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">They'll be asked to set their own password after logging in.</p>
+            <button onClick={() => setResetInfo(null)} className="btn-primary w-full mt-5">Done</button>
           </div>
         </div>
       )}

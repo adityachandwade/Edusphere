@@ -2,6 +2,7 @@ import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { SettingsProvider } from "./context/SettingsContext";
 
 import { AuthProvider } from "./context/AuthContext";
 import AppShell from "./layouts/AppShell";
@@ -18,6 +19,7 @@ import Profile from "./components/Profile";
 import ManageCourses from "./pages/ManageCourses";
 import InstructorAssignments from "./pages/InstructorAssignments";
 import EnrolledStudents from "./pages/EnrolledStudents";
+import InstructorQuizzes from "./pages/InstructorQuizzes";
 
 // Student pages
 import Courses from "./pages/Courses";
@@ -25,6 +27,9 @@ import Assignments from "./pages/Assignments";
 import MyEnrollments from "./pages/MyEnrollments";
 import CourseDetail from "./pages/CourseDetail";
 import MyPerformance from "./pages/MyPerformance";
+import Quizzes from "./pages/Quizzes";
+import TakeQuiz from "./pages/TakeQuiz";
+
 
 // Admin pages
 import ManageUsers from "./pages/ManageUsers";
@@ -46,6 +51,7 @@ const guard = (role, element) => <PrivateRoute role={role}>{element}</PrivateRou
 function App() {
   return (
     <AuthProvider>
+      <SettingsProvider>
       <Router>
         <Routes>
           {/* Public */}
@@ -66,12 +72,15 @@ function App() {
             <Route path="/assignments/:courseId" element={guard("student", <Assignments />)} />
             <Route path="/my-enrollments" element={guard("student", <MyEnrollments />)} />
             <Route path="/performance" element={guard("student", <MyPerformance />)} />
+            <Route path="/quizzes" element={guard("student", <Quizzes />)} />
+            <Route path="/quizzes/:id" element={guard("student", <TakeQuiz />)} />
 
             {/* Instructor */}
             <Route path="/instructor-dashboard" element={guard("instructor", <InstructorDashboard />)} />
             <Route path="/instructor/courses" element={guard("instructor", <ManageCourses />)} />
             <Route path="/instructor/assignments/:courseId" element={guard("instructor", <InstructorAssignments />)} />
             <Route path="/instructor/enrolled-students" element={guard("instructor", <EnrolledStudents />)} />
+            <Route path="/instructor/quizzes/:courseId" element={guard("instructor", <InstructorQuizzes />)} />
 
             {/* Admin */}
             <Route path="/admin-dashboard" element={guard("admin", <AdminDashboard />)} />
@@ -83,7 +92,9 @@ function App() {
         </Routes>
 
         <ToastContainer position="top-right" autoClose={2000} />
+        
       </Router>
+      </SettingsProvider>
     </AuthProvider>
   );
 }

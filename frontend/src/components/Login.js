@@ -29,6 +29,8 @@ function Login() {
       const res = await axios.post(`${API_URL}/api/users/login`, form);
       const { token, user } = res.data;
       login(token, user.role, user.name);
+      if (user.mustChangePassword) localStorage.setItem("mustChangePassword", "1");
+      else localStorage.removeItem("mustChangePassword");
       toast.success("Login successful!");
       navigate(HOME[user.role] || "/dashboard");
     } catch (err) {
