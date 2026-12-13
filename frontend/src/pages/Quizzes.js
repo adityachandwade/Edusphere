@@ -64,6 +64,7 @@ function Quizzes() {
                 <p className="text-sm text-slate-500 mt-1">
                   {q.questionCount} question{q.questionCount === 1 ? "" : "s"}
                   {q.result && ` · scored ${q.result.score}/${q.result.total}`}
+                  {q.timeLimitMinutes > 0 && ` · ${q.timeLimitMinutes} min`}
                 </p>
                 <div className="mt-auto pt-4">
                   <Link to={`/quizzes/${q._id}`} className={`${q.result ? "btn-secondary" : "btn-primary"} w-full`}>

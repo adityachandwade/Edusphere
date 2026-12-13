@@ -1,11 +1,34 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { FiArrowLeft, FiCheckCircle, FiXCircle } from "react-icons/fi";
+import { FiArrowLeft, FiCheckCircle, FiXCircle, FiClock } from "react-icons/fi";
+import MathText, { QuestionImage } from "../components/MathText";
 import { API_URL } from "../apiConfig";
 
+const LEAVE_MESSAGE =
+  "You're in the middle of a quiz. Your answers are saved on this device, but the timer keeps running. Leave anyway?";
+
 const scoreColor = (pct) => (pct >= 75 ? "#10b981" : pct >= 50 ? "#f59e0b" : "#f43f5e");
+
+const shuffled = (n) => {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const layoutOk = (layout, qs) =>
+  layout &&
+  Array.isArray(layout.qOrder) &&
+  layout.qOrder.length === qs.length &&
+  Array.isArray(layout.oOrder) &&
+  layout.oOrder.length === qs.length &&
+  layout.oOrder.every((o, i) => Array.isArray(o) && o.length === qs[i].options.length);
+
+const formatTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
 function Ring({ pct }) {
   const r = 52;
@@ -25,19 +48,37 @@ function Ring({ pct }) {
 }
 
 const back = (
-  <Link to="/quizzes" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 mb-4">
+  <Link
+    to="/quizzes"
+    onClick={(e) => {
+      if (window.__quizInProgress && !window.confirm(LEAVE_MESSAGE)) e.preventDefault();
+    }}
+    className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 mb-4"
+  >
     <FiArrowLeft size={16} /> All quizzes
   </Link>
 );
 
 function TakeQuiz() {
   const { id } = useParams();
+  const draftKey = `quizDraft:${id}:${localStorage.getItem("userName") || ""}`;
+
   const [quiz, setQuiz] = useState(null);
+  const [layout, setLayout] = useState({ qOrder: [], oOrder: [] });
   const [answers, setAnswers] = useState([]);
   const [outcome, setOutcome] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [secondsLeft, setSecondsLeft] = useState(null);
+
+  const answersRef = useRef([]);
+  const submittedRef = useRef(false);
+  const endAtRef = useRef(null);
+
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
 
   useEffect(() => {
     const load = async () => {
@@ -45,9 +86,42 @@ function TakeQuiz() {
         const res = await axios.get(`${API_URL}/api/quizzes/${id}`, {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
-        setQuiz(res.data);
-        if (res.data.result) setOutcome({ result: res.data.result, review: res.data.review });
-        else setAnswers(Array(res.data.questions.length).fill(null));
+        const data = res.data;
+        setQuiz(data);
+
+        if (data.result) {
+          localStorage.removeItem(draftKey);
+          setOutcome({ result: data.result, review: data.review });
+        } else {
+          const qs = data.questions;
+
+          // restore an earlier, unfinished attempt on this device
+          let saved = null;
+          try {
+            saved = JSON.parse(localStorage.getItem(draftKey));
+          } catch (e) {
+            saved = null;
+          }
+          const restore = saved && Array.isArray(saved.answers) && saved.answers.length === qs.length;
+
+          setLayout(
+            restore && layoutOk(saved.layout, qs)
+              ? saved.layout
+              : {
+                  qOrder: data.shuffle ? shuffled(qs.length) : qs.map((_, i) => i),
+                  oOrder: qs.map((q) => (data.shuffle ? shuffled(q.options.length) : q.options.map((_, i) => i))),
+                }
+          );
+          setAnswers(restore ? saved.answers : Array(qs.length).fill(null));
+          if (restore && saved.answers.some((a) => a !== null)) {
+            toast.info("We restored the answers you'd already picked.");
+          }
+
+          if (data.timeLimitMinutes > 0 && data.timeLeftSeconds != null) {
+            endAtRef.current = Date.now() + data.timeLeftSeconds * 1000;
+            setSecondsLeft(data.timeLeftSeconds);
+          }
+        }
       } catch (err) {
         setError(err.response?.data?.message || "Could not load this quiz");
       } finally {
@@ -55,24 +129,77 @@ function TakeQuiz() {
       }
     };
     load();
-  }, [id]);
+  }, [id, draftKey]);
 
-  const handleSubmit = async () => {
-    if (!window.confirm("Submit your answers? You can't retake this quiz.")) return;
-    setSubmitting(true);
+  // keep a copy of the answers on this device
+  useEffect(() => {
+    if (!quiz || outcome || answers.length === 0) return;
     try {
-      const res = await axios.post(
-        `${API_URL}/api/quizzes/${id}/submit`,
-        { answers },
-        { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
-      );
-      setOutcome({ result: res.data.result, review: res.data.review });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Submission failed");
-    } finally {
-      setSubmitting(false);
+      localStorage.setItem(draftKey, JSON.stringify({ answers, layout }));
+    } catch (e) {
+      // storage full or blocked: ignore
     }
+  }, [answers, layout, quiz, outcome, draftKey]);
+
+  const doSubmit = useCallback(
+    async (auto = false) => {
+      if (submittedRef.current) return;
+      submittedRef.current = true;
+      setSubmitting(true);
+      try {
+        const res = await axios.post(
+          `${API_URL}/api/quizzes/${id}/submit`,
+          { answers: answersRef.current.map((a) => (a === null ? -1 : a)) },
+          { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
+        );
+        localStorage.removeItem(draftKey);
+        setOutcome({ result: res.data.result, review: res.data.review });
+        if (auto) toast.info("Time's up! Your answers were submitted.");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        submittedRef.current = false;
+        toast.error(err.response?.data?.message || "Submission failed");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [id, draftKey]
+  );
+
+  // countdown (based on the clock, so it stays correct even if the tab is in the background)
+  useEffect(() => {
+    if (!quiz || outcome || endAtRef.current == null) return undefined;
+    const tick = () => {
+      const left = Math.max(0, Math.round((endAtRef.current - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left <= 0) doSubmit(true);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [quiz, outcome, doSubmit]);
+
+  // tell the rest of the app a quiz is in progress, and use the browser's own warning where it works
+  useEffect(() => {
+    if (!quiz || outcome) return undefined;
+    window.__quizInProgress = true;
+    const handler = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => {
+      window.__quizInProgress = false;
+      window.removeEventListener("beforeunload", handler);
+    };
+  }, [quiz, outcome]);
+
+  const handleManualSubmit = () => {
+    const unanswered = answers.filter((a) => a === null).length;
+    const message = unanswered
+      ? `You have ${unanswered} unanswered question${unanswered === 1 ? "" : "s"}. Submit anyway? You can't retake this quiz.`
+      : "Submit your answers? You can't retake this quiz.";
+    if (window.confirm(message)) doSubmit(false);
   };
 
   if (loading) {
@@ -98,8 +225,13 @@ function TakeQuiz() {
   if (outcome) {
     const { result, review } = outcome;
     const pct = Math.round((result.score / result.total) * 100);
-    const message =
-      pct >= 75 ? "Great work!" : pct >= 50 ? "Good effort. Review the ones you missed." : "Keep practicing. Check the answers below.";
+    const message = result.timedOut
+      ? "The time ran out before this was submitted."
+      : pct >= 75
+      ? "Great work!"
+      : pct >= 50
+      ? "Good effort. Review the ones you missed."
+      : "Keep practicing. Check the answers below.";
 
     return (
       <>
@@ -118,39 +250,51 @@ function TakeQuiz() {
 
         <h3 className="mt-6 mb-3 font-semibold text-slate-800">Review</h3>
         <div className="space-y-4">
-          {review.map((q, qi) => (
-            <div key={qi} className="card p-5">
-              <p className="font-medium text-slate-800">
-                <span className="text-slate-400 mr-2">{qi + 1}.</span>
-                {q.questionText}
-              </p>
-              <ul className="mt-3 space-y-2">
-                {q.options.map((opt, oi) => {
-                  const isCorrect = oi === q.correctAnswer;
-                  const isSelected = oi === q.selected;
-                  const tone = isCorrect
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : isSelected
-                    ? "border-rose-300 bg-rose-50 text-rose-800"
-                    : "border-slate-200 text-slate-600";
-                  return (
-                    <li key={oi} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${tone}`}>
-                      <span>{opt}</span>
-                      {isCorrect ? <FiCheckCircle size={16} /> : isSelected ? <FiXCircle size={16} /> : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          {review.map((q, qi) => {
+            const unanswered = q.selected === null;
+            return (
+              <div key={qi} className="card p-5">
+                <p className="font-medium text-slate-800">
+                  <span className="text-slate-400 mr-2">{qi + 1}.</span>
+                  <MathText text={q.questionText} />
+                </p>
+                <QuestionImage url={q.imageUrl} />
+                <ul className="mt-3 space-y-2">
+                  {q.options.map((opt, oi) => {
+                    const isCorrect = oi === q.correctAnswer;
+                    const isSelected = oi === q.selected;
+                    const tone = isCorrect
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                      : isSelected
+                      ? "border-rose-300 bg-rose-50 text-rose-800"
+                      : "border-slate-200 text-slate-600";
+                    return (
+                      <li key={oi} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${tone}`}>
+                        <MathText text={opt} />
+                        {isCorrect ? <FiCheckCircle size={16} /> : isSelected ? <FiXCircle size={16} /> : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {unanswered && <p className="mt-2 text-xs text-slate-400">You didn't answer this one.</p>}
+                {q.explanation && (
+                  <div className="mt-3 rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+                    <span className="font-semibold">Explanation: </span>
+                    <MathText text={q.explanation} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </>
     );
   }
 
   // ---------- Taking the quiz ----------
-  const answered = answers.filter((a) => a !== null).length;
   const total = quiz.questions.length;
+  const answered = answers.filter((a) => a !== null).length;
+  const lowTime = secondsLeft !== null && secondsLeft <= 60;
 
   return (
     <>
@@ -163,7 +307,15 @@ function TakeQuiz() {
       <div className="sticky top-16 z-10 -mx-1 px-1 py-2 bg-slate-50/90 backdrop-blur">
         <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
           <span>{answered} of {total} answered</span>
-          <span>{Math.round((answered / total) * 100)}%</span>
+          {secondsLeft !== null && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${
+                lowTime ? "bg-rose-100 text-rose-700 animate-pulse" : "bg-sky-50 text-sky-700"
+              }`}
+            >
+              <FiClock size={14} /> {formatTime(secondsLeft)}
+            </span>
+          )}
         </div>
         <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
           <div className="h-full rounded-full bg-indigo-500 transition-all" style={{ width: `${(answered / total) * 100}%` }} />
@@ -171,38 +323,43 @@ function TakeQuiz() {
       </div>
 
       <div className="space-y-4 mt-3">
-        {quiz.questions.map((q, qi) => (
-          <div key={qi} className="card p-5">
-            <p className="font-medium text-slate-800">
-              <span className="text-slate-400 mr-2">{qi + 1}.</span>
-              {q.questionText}
-            </p>
-            <div className="mt-3 space-y-2">
-              {q.options.map((opt, oi) => (
-                <button
-                  type="button"
-                  key={oi}
-                  onClick={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
-                  className={`w-full text-left rounded-xl border px-4 py-3 text-sm transition-colors ${
-                    answers[qi] === oi
-                      ? "border-indigo-600 bg-indigo-50 text-indigo-800 ring-1 ring-indigo-600"
-                      : "border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  {opt}
-                </button>
-              ))}
+        {layout.qOrder.map((qi, pos) => {
+          const q = quiz.questions[qi];
+          return (
+            <div key={qi} className="card p-5">
+              <p className="font-medium text-slate-800">
+                <span className="text-slate-400 mr-2">{pos + 1}.</span>
+                <MathText text={q.questionText} />
+              </p>
+              <QuestionImage url={q.imageUrl} />
+              <div className="mt-3 space-y-2">
+                {layout.oOrder[qi].map((oi, opos) => (
+                  <button
+                    type="button"
+                    key={oi}
+                    onClick={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
+                    className={`w-full flex items-start gap-3 text-left rounded-xl border px-4 py-3 text-sm transition-colors ${
+                      answers[qi] === oi
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-800 ring-1 ring-indigo-600"
+                        : "border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span className="font-semibold text-slate-400">{String.fromCharCode(65 + opos)}.</span>
+                    <MathText text={q.options[oi]} />
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button onClick={handleSubmit} disabled={submitting || answered < total} className="btn-primary">
+        <button onClick={handleManualSubmit} disabled={submitting} className="btn-primary">
           {submitting ? "Submitting..." : "Submit quiz"}
         </button>
         {answered < total && (
-          <p className="text-sm text-slate-500">Answer all {total} questions to submit.</p>
+          <p className="text-sm text-slate-500">{total - answered} question{total - answered === 1 ? "" : "s"} still unanswered.</p>
         )}
       </div>
     </>

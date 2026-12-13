@@ -9,7 +9,6 @@ const morgan = require("morgan");
 const fs = require("fs");
 const path = require("path");
 
-const performanceRoutes = require("./routes/performanceRoutes");
 const userRoutes = require("./routes/UserRoutes");
 const courseRoutes = require("./routes/CourseRoutes");
 const enrollmentRoutes = require("./routes/enrollmentRoutes");
@@ -17,7 +16,9 @@ const assignmentRoutes = require("./routes/assignmentRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const submissionRoutes = require("./routes/submissionRoutes");
 const quizRoutes = require("./routes/quizRoutes");
+const performanceRoutes = require("./routes/performanceRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
+const uploadRoutes = require("./routes/uploadRoutes");
 const maintenanceGuard = require("./middleware/maintenanceGuard");
 
 const app = express();
@@ -25,6 +26,7 @@ app.set("trust proxy", 1); // hosting platforms sit behind a proxy
 
 // Upload folders
 fs.mkdirSync(path.join(__dirname, "uploads", "thumbnails"), { recursive: true });
+fs.mkdirSync(path.join(__dirname, "uploads", "quiz-images"), { recursive: true });
 
 // Security + logging
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } })); // allow images on the frontend
@@ -42,7 +44,7 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: "1mb" })); // a 100-question quiz is bigger than the default limit
 app.disable("etag");
 
 // Only FAILED logins count towards the limits
@@ -72,7 +74,13 @@ app.use(
 );
 app.use(
   "/api/users/register",
-  rateLimit({ windowMs: 60 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { error: "Too many sign-ups from this network. Try again later." } })
+  rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many sign-ups from this network. Try again later." },
+  })
 );
 
 // Static files
@@ -91,10 +99,9 @@ app.use("/api/assignments", assignmentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/quizzes", quizRoutes);
-app.use("/api/settings", settingsRoutes);
-
-// ...
 app.use("/api/performance", performanceRoutes);
+app.use("/api/settings", settingsRoutes);
+app.use("/api/uploads", uploadRoutes);
 
 // MongoDB
 mongoose

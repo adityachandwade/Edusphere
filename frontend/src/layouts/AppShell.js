@@ -45,6 +45,16 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const LEAVE_MESSAGE =
+    "You're in the middle of a quiz. Your answers are saved on this device, but the timer keeps running. Leave anyway?";
+
+  const confirmLeave = (e) => {
+    if (window.__quizInProgress && !window.confirm(LEAVE_MESSAGE)) {
+      e.preventDefault();
+      return;
+    }
+    setOpen(false);
+  };
 
   const role = localStorage.getItem("userRole");
   if (!token && !localStorage.getItem("token")) {
@@ -52,6 +62,7 @@ export default function AppShell() {
   }
 
   const handleLogout = () => {
+    if (window.__quizInProgress && !window.confirm(LEAVE_MESSAGE)) return;
     logout();
     localStorage.removeItem("userRole");
     localStorage.removeItem("mustChangePassword");
