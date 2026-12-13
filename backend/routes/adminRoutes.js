@@ -7,6 +7,7 @@ const router = express.Router();
 const User = require("../models/User");
 const authMiddleware = require("../middleware/authMiddleware");
 const Submission = require("../models/Submission");
+const AdminLog = require("../models/AdminLog");
 
 const requireAdmin = (req, res, next) => {
   if (req.user.role !== "admin") {
@@ -14,6 +15,11 @@ const requireAdmin = (req, res, next) => {
   }
   next();
 };
+
+const logAdmin = (adminId, action, target) =>
+  AdminLog.create({ adminId, action, target }).catch((err) =>
+    console.error("Admin log failed:", err.message)
+  );
 
 // --- GET all users ---
 router.get("/users", authMiddleware, requireAdmin, async (req, res) => {
@@ -38,7 +44,7 @@ router.post("/users", authMiddleware, requireAdmin, async (req, res) => {
 
     const hashed = await bcrypt.hash(password, 10);
     const newUser = new User({ name, email, password: hashed, role });
-    await newUser.save();
+    await newUser.save(); logAdmin(req.user.id, `Created ${role} account`, newUser.email);
 
     const { password: _pw, ...safeUser } = newUser.toObject();
     res.status(201).json(safeUser);
@@ -75,7 +81,7 @@ router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
       await Enrollment.deleteMany({ studentId: user._id });
       await Submission.deleteMany({ studentId: user._id });
     }
-    await user.deleteOne();
+    await user.deleteOne();logAdmin(req.user.id, `Deleted ${user.role} account`, `${user.name} (${user.email})`);
     res.json({ message: "User deleted" });
   } catch (err) {
     console.error(err);
@@ -85,14 +91,64 @@ router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
 
 router.get("/stats", authMiddleware, requireAdmin, async (req, res) => {
   try {
-    const [students, instructors, admins, courses, enrollments] = await Promise.all([
-      User.countDocuments({ role: "student" }),
-      User.countDocuments({ role: "instructor" }),
-      User.countDocuments({ role: "admin" }),
-      Course.countDocuments(),
-      Enrollment.countDocuments(),
-    ]);
-    res.json({ students, instructors, admins, courses, enrollments });
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      months.push({
+        y: d.getUTCFullYear(),
+        m: d.getUTCMonth() + 1,
+        label: d.toLocaleString("en", { month: "short", timeZone: "UTC" }),
+      });
+    }
+    const start = new Date(Date.UTC(months[0].y, months[0].m - 1, 1));
+
+    const [students, instructors, admins, courses, enrollments, signupRows, topCourses] =
+      await Promise.all([
+        User.countDocuments({ role: "student" }),
+        User.countDocuments({ role: "instructor" }),
+        User.countDocuments({ role: "admin" }),
+        Course.countDocuments(),
+        Enrollment.countDocuments(),
+        User.aggregate([
+          { $match: { createdAt: { $gte: start } } },
+          {
+            $group: {
+              _id: { y: { $year: "$createdAt" }, m: { $month: "$createdAt" } },
+              count: { $sum: 1 },
+            },
+          },
+        ]),
+        Enrollment.aggregate([
+          { $group: { _id: "$courseId", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 5 },
+          { $lookup: { from: "courses", localField: "_id", foreignField: "_id", as: "course" } },
+          { $unwind: "$course" },
+          { $project: { _id: 0, title: "$course.title", count: 1 } },
+        ]),
+      ]);
+
+    const signups = months.map(({ y, m, label }) => {
+      const row = signupRows.find((r) => r._id.y === y && r._id.m === m);
+      return { month: label, users: row ? row.count : 0 };
+    });
+
+    res.json({ students, instructors, admins, courses, enrollments, signups, topCourses });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+router.get("/activity", authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const logs = await AdminLog.find()
+      .sort({ timestamp: -1 })
+      .limit(8)
+      .populate("adminId", "name")
+      .lean();
+    res.json(logs);
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });

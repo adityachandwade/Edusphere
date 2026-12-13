@@ -10,4 +10,6 @@ const adminLogSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+adminLogSchema.index({ timestamp: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 90 });
+
 module.exports = mongoose.model("AdminLog", adminLogSchema);
