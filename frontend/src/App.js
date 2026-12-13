@@ -35,6 +35,12 @@ import TakeQuiz from "./pages/TakeQuiz";
 import ManageUsers from "./pages/ManageUsers";
 import SystemSettings from "./pages/SystemSettings";
 
+import StudentsPerformance from "./pages/StudentsPerformance";
+import StudentPerformanceDetail from "./pages/StudentPerformanceDetail";
+import InstructorsPerformance from "./pages/InstructorsPerformance";
+import InstructorPerformanceDetail from "./pages/InstructorPerformanceDetail";
+
+
 const HOME = {
   student: "/student-dashboard",
   instructor: "/instructor-dashboard",
@@ -63,7 +69,12 @@ function App() {
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<RoleRedirect />} />
             <Route path="/profile" element={guard(undefined, <Profile />)} />
-
+            <Route path="/instructor/students" element={guard("instructor", <StudentsPerformance />)} />
+            <Route path="/instructor/students/:id" element={guard("instructor", <StudentPerformanceDetail />)} />
+            <Route path="/admin/students" element={guard("admin", <StudentsPerformance />)} />
+            <Route path="/admin/students/:id" element={guard("admin", <StudentPerformanceDetail />)} />
+            <Route path="/admin/instructors" element={guard("admin", <InstructorsPerformance />)} />
+            <Route path="/admin/instructors/:id" element={guard("admin", <InstructorPerformanceDetail />)} />
             {/* Student */}
             <Route path="/student-dashboard" element={guard("student", <StudentDashboard />)} />
             <Route path="/courses" element={guard("student", <Courses />)} />

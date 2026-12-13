@@ -2,7 +2,7 @@ import React, { useContext, useState } from "react";
 import { NavLink, Outlet, Navigate, Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
-  FiGrid, FiBookOpen, FiLayers, FiFileText, FiHelpCircle, FiTrendingUp, FiUsers,
+  FiGrid, FiBookOpen, FiLayers, FiFileText, FiHelpCircle, FiTrendingUp, FiUsers, FiBriefcase,
   FiSettings, FiUser, FiLogOut, FiMenu, FiX, FiTool, FiAlertTriangle, FiKey, FiInfo,
 } from "react-icons/fi";
 import { AuthContext } from "../context/AuthContext";
@@ -21,10 +21,13 @@ const NAV = {
     { to: "/instructor-dashboard", label: "Dashboard", icon: FiGrid },
     { to: "/instructor/courses", label: "My courses", icon: FiBookOpen },
     { to: "/instructor/enrolled-students", label: "Enrolled students", icon: FiUsers },
+    { to: "/instructor/students", label: "Student performance", icon: FiTrendingUp },
   ],
   admin: [
     { to: "/admin-dashboard", label: "Dashboard", icon: FiGrid },
     { to: "/manage-users", label: "Manage users", icon: FiUsers },
+    { to: "/admin/students", label: "Student performance", icon: FiTrendingUp },
+    { to: "/admin/instructors", label: "Instructor performance", icon: FiBriefcase },
     { to: "/system-settings", label: "System settings", icon: FiSettings },
   ],
 };

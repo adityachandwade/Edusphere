@@ -9,6 +9,7 @@ const morgan = require("morgan");
 const fs = require("fs");
 const path = require("path");
 
+const performanceRoutes = require("./routes/performanceRoutes");
 const userRoutes = require("./routes/UserRoutes");
 const courseRoutes = require("./routes/CourseRoutes");
 const enrollmentRoutes = require("./routes/enrollmentRoutes");
@@ -91,6 +92,9 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/quizzes", quizRoutes);
 app.use("/api/settings", settingsRoutes);
+
+// ...
+app.use("/api/performance", performanceRoutes);
 
 // MongoDB
 mongoose
