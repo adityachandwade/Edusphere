@@ -1,98 +1,122 @@
-import { API_URL } from "../apiConfig";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import FeatureLayout from "../layouts/FeatureLayout";
+import { toast } from "react-toastify";
+import { FiTrash2, FiUsers } from "react-icons/fi";
+import { PageHeader, SearchBox, Avatar, EmptyState } from "../components/ui";
+import { API_URL } from "../apiConfig";
 
 function EnrolledStudents() {
+  const token = localStorage.getItem("token");
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
-    const fetchEnrollments = async () => {
+    const load = async () => {
       try {
-        const token = localStorage.getItem("token");
-
-        // ✅ This endpoint already filters by instructor
-        const enrollRes = await axios.get(
-          `${API_URL}/api/enrollments/instructor`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-
-        setEnrollments(enrollRes.data); // already populated with studentId & courseId
+        const res = await axios.get(`${API_URL}/api/enrollments/instructor`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setEnrollments(res.data);
       } catch (err) {
-        console.error("Error fetching enrollments:", err);
+        toast.error("Failed to load students");
       } finally {
         setLoading(false);
       }
     };
+    load();
+  }, [token]);
 
-    fetchEnrollments();
-  }, []);
-
-  const handleRemove = async (enrollmentId) => {
-    if (!window.confirm("Remove this student from the course?")) return;
+  const handleRemove = async (enrollment) => {
+    const name = enrollment.studentId?.name || "this student";
+    if (!window.confirm(`Remove ${name} from the course?`)) return;
     try {
-      const token = localStorage.getItem("token");
-      await axios.delete(
-        `${API_URL}/api/enrollments/instructor/${enrollmentId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-      // Remove from UI
-      setEnrollments((prev) => prev.filter((en) => en._id !== enrollmentId));
+      await axios.delete(`${API_URL}/api/enrollments/instructor/${enrollment._id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      toast.success("Student removed");
+      setEnrollments((prev) => prev.filter((en) => en._id !== enrollment._id));
     } catch (err) {
-      console.error("Error removing student:", err);
-      alert("Failed to remove student");
+      toast.error("Failed to remove student");
     }
   };
 
+  const q = query.trim().toLowerCase();
+  const visible = enrollments.filter((e) =>
+    `${e.studentId?.name} ${e.studentId?.email} ${e.courseId?.title}`.toLowerCase().includes(q)
+  );
 
   return (
-    <FeatureLayout>
-      <h2 className="text-2xl font-bold mb-4">🎓 Enrolled Students</h2>
+    <>
+      <PageHeader
+        title="Enrolled students"
+        subtitle="Everyone enrolled in your courses."
+        action={<SearchBox value={query} onChange={setQuery} placeholder="Search student or course..." />}
+      />
+
       {loading ? (
-        <p>Loading students...</p>
-      ) : enrollments.length === 0 ? (
-        <p>No students enrolled in your courses yet.</p>
+        <div className="card p-6 animate-pulse space-y-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-10 bg-slate-100 rounded-xl" />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={FiUsers}
+          title={enrollments.length === 0 ? "No students yet" : "No matches"}
+          text={
+            enrollments.length === 0
+              ? "Students will show up here once they enroll in your courses."
+              : "Try a different search."
+          }
+        />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full bg-white border rounded-lg shadow">
-            <thead>
-              <tr className="bg-gray-100 text-left">
-                <th className="p-3 border-b">Student Name</th>
-                <th className="p-3 border-b">Email</th>
-                <th className="p-3 border-b">Course</th>
-                <th className="p-3 border-b">Enrollment Date</th>
-                <th className="p-3 border-b">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {enrollments.map((e) => (
-                <tr key={e._id} className="hover:bg-gray-50">
-                  <td className="p-3 border-b">{e.studentId?.name}</td>
-                  <td className="p-3 border-b">{e.studentId?.email}</td>
-                  <td className="p-3 border-b">{e.courseId?.title}</td>
-                  <td className="p-3 border-b">
-                    {new Date(e.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="p-3 border-b">
-                    <button
-                      onClick={() => handleRemove(e._id)}
-                      className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600"
-                    >
-                      Remove
-                    </button>
-                  </td>
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-3 font-semibold">Student</th>
+                  <th className="px-5 py-3 font-semibold">Course</th>
+                  <th className="px-5 py-3 font-semibold">Enrolled</th>
+                  <th className="px-5 py-3 font-semibold text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {visible.map((e) => (
+                  <tr key={e._id} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={e.studentId?.name || "?"} />
+                        <div>
+                          <p className="font-medium text-slate-800">{e.studentId?.name}</p>
+                          <p className="text-xs text-slate-500">{e.studentId?.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3">
+                      <span className="badge bg-indigo-50 text-indigo-700">{e.courseId?.title}</span>
+                    </td>
+                    <td className="px-5 py-3 text-slate-500">
+                      {new Date(e.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <button
+                        onClick={() => handleRemove(e)}
+                        className="inline-grid place-items-center w-9 h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                        aria-label="Remove student"
+                      >
+                        <FiTrash2 size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-    </FeatureLayout>
+    </>
   );
 }
 

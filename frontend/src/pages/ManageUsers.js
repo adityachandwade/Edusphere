@@ -1,184 +1,199 @@
-import { API_URL } from "../apiConfig";
-// src/pages/ManageUsers.js
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import FeatureLayout from "../layouts/FeatureLayout";
 import { toast } from "react-toastify";
+import { FiUserPlus, FiTrash2, FiUsers, FiX } from "react-icons/fi";
+import { PageHeader, SearchBox, Avatar, RoleBadge, EmptyState } from "../components/ui";
+import { API_URL } from "../apiConfig";
+
+const FILTERS = ["all", "student", "instructor", "admin"];
+const emptyForm = { name: "", email: "", password: "", role: "student" };
 
 function ManageUsers() {
+  const token = localStorage.getItem("token");
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    role: "student",
-  });
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState(emptyForm);
   const [submitting, setSubmitting] = useState(false);
-
-  const token = localStorage.getItem("token");
-
-  // Fetch all users
-  const fetchUsers = async () => {
-    if (!token) return;
-    setLoading(true);
-    try {
-      const res = await axios.get(`${API_URL}/api/admin/users`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      console.log("Users fetched:", res.data);
-      setUsers(res.data);
-    } catch (err) {
-      console.error("Error fetching users:", err);
-      toast.error("Failed to fetch users");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    const load = async () => {
+      try {
+        const res = await axios.get(`${API_URL}/api/admin/users`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setUsers(res.data);
+      } catch (err) {
+        toast.error("Failed to fetch users");
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [token]);
 
-  // Handle form change
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+  const counts = useMemo(() => {
+    const c = { all: users.length, student: 0, instructor: 0, admin: 0 };
+    users.forEach((u) => {
+      if (c[u.role] !== undefined) c[u.role] += 1;
+    });
+    return c;
+  }, [users]);
 
-  // Add new user
+  const q = query.trim().toLowerCase();
+  const visible = users.filter(
+    (u) =>
+      (filter === "all" || u.role === filter) &&
+      `${u.name} ${u.email}`.toLowerCase().includes(q)
+  );
+
+  const handleChange = (e) => setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!token) return;
     setSubmitting(true);
     try {
-      const res = await axios.post(
-        `${API_URL}/api/admin/users`,
-        formData,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const res = await axios.post(`${API_URL}/api/admin/users`, formData, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       toast.success("User added successfully!");
-      setFormData({ name: "", email: "", password: "", role: "student" });
       setUsers((prev) => [...prev, res.data]);
+      setFormData(emptyForm);
+      setShowForm(false);
     } catch (err) {
-      console.error(err);
       toast.error(err.response?.data?.message || "Failed to add user");
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Delete user
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this user?")) return;
+  const handleDelete = async (user) => {
+    if (!window.confirm(`Delete ${user.name}? This can't be undone.`)) return;
     try {
-      await axios.delete(`${API_URL}/api/admin/users/${id}`, {
+      await axios.delete(`${API_URL}/api/admin/users/${user._id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      toast.success("User deleted successfully!");
-      setUsers((prev) => prev.filter((u) => u._id !== id));
+      toast.success("User deleted");
+      setUsers((prev) => prev.filter((u) => u._id !== user._id));
     } catch (err) {
-      console.error(err);
-      toast.error("Failed to delete user");
+      toast.error(err.response?.data?.message || "Failed to delete user");
     }
   };
 
   return (
-    <FeatureLayout showBackButton>
-      <h2 className="text-2xl font-bold mb-4">👥 Manage Users</h2>
+    <>
+      <PageHeader
+        title="Manage users"
+        subtitle={`${users.length} user${users.length === 1 ? "" : "s"} on the platform`}
+        action={
+          !showForm && (
+            <button onClick={() => setShowForm(true)} className="btn-primary">
+              <FiUserPlus size={16} /> Add user
+            </button>
+          )
+        }
+      />
 
-      {/* Add User Form */}
-      <div className="bg-white p-6 rounded-xl shadow-md mb-6">
-        <h3 className="text-lg font-semibold mb-3">Add New User</h3>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            placeholder="Full Name"
-            className="border rounded-lg p-2 w-full focus:ring-2 focus:ring-blue-400 outline-none"
-            required
-          />
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="Email"
-            className="border rounded-lg p-2 w-full focus:ring-2 focus:ring-blue-400 outline-none"
-            required
-          />
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Password"
-            className="border rounded-lg p-2 w-full focus:ring-2 focus:ring-blue-400 outline-none"
-            required
-          />
-          <select
-            name="role"
-            value={formData.role}
-            onChange={handleChange}
-            className="border rounded-lg p-2 w-full focus:ring-2 focus:ring-blue-400 outline-none"
-          >
-            <option value="student">Student</option>
-            <option value="instructor">Instructor</option>
-            <option value="admin">Admin</option>
-          </select>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-          >
-            {submitting ? "Adding..." : "Add User"}
-          </button>
-        </form>
-      </div>
-
-      {/* Users Table */}
-      {loading ? (
-        <p>Loading users...</p>
-      ) : users.length === 0 ? (
-        <p>No users found.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full bg-white border rounded-lg shadow">
-            <thead>
-              <tr className="bg-gray-100 text-left">
-                <th className="p-3 border-b">Name</th>
-                <th className="p-3 border-b">Email</th>
-                <th className="p-3 border-b">Role</th>
-                <th className="p-3 border-b">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((user) => (
-                <tr key={user._id} className="hover:bg-gray-50">
-                  <td className="p-3 border-b">{user.name}</td>
-                  <td className="p-3 border-b">{user.email}</td>
-                  <td className="p-3 border-b">{user.role}</td>
-                  <td className="p-3 border-b">
-                    <button
-                      onClick={() => handleDelete(user._id)}
-                      className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {showForm && (
+        <div className="card p-5 sm:p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-slate-800">Add a new user</h3>
+            <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600" aria-label="Close form">
+              <FiX size={20} />
+            </button>
+          </div>
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input name="name" value={formData.name} onChange={handleChange} placeholder="Full name" className="input" required />
+            <input name="email" type="email" value={formData.email} onChange={handleChange} placeholder="Email" className="input" required />
+            <input name="password" type="password" value={formData.password} onChange={handleChange} placeholder="Password" className="input" minLength={6} required />
+            <select name="role" value={formData.role} onChange={handleChange} className="input">
+              <option value="student">Student</option>
+              <option value="instructor">Instructor</option>
+              <option value="admin">Admin</option>
+            </select>
+            <div className="md:col-span-2 flex gap-3">
+              <button type="submit" disabled={submitting} className="btn-primary">
+                {submitting ? "Adding..." : "Add user"}
+              </button>
+              <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">Cancel</button>
+            </div>
+          </form>
         </div>
       )}
-    </FeatureLayout>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap gap-2">
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 rounded-full text-sm font-medium capitalize transition-colors ${
+                filter === f ? "bg-indigo-600 text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              {f} <span className={filter === f ? "text-indigo-200" : "text-slate-400"}>{counts[f]}</span>
+            </button>
+          ))}
+        </div>
+        <SearchBox value={query} onChange={setQuery} placeholder="Search name or email..." />
+      </div>
+
+      {loading ? (
+        <div className="card p-6 animate-pulse space-y-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-10 bg-slate-100 rounded-xl" />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
+        <EmptyState icon={FiUsers} title="No users found" text="Try a different search or filter." />
+      ) : (
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-3 font-semibold">User</th>
+                  <th className="px-5 py-3 font-semibold">Role</th>
+                  <th className="px-5 py-3 font-semibold">Joined</th>
+                  <th className="px-5 py-3 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {visible.map((u) => (
+                  <tr key={u._id} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={u.name} />
+                        <div>
+                          <p className="font-medium text-slate-800">{u.name}</p>
+                          <p className="text-xs text-slate-500">{u.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3"><RoleBadge role={u.role} /></td>
+                    <td className="px-5 py-3 text-slate-500">
+                      {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <button
+                        onClick={() => handleDelete(u)}
+                        className="inline-grid place-items-center w-9 h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                        aria-label={`Delete ${u.name}`}
+                      >
+                        <FiTrash2 size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
 export default ManageUsers;
- 

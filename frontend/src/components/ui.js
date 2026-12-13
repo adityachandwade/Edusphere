@@ -1,4 +1,5 @@
 import React from "react";
+import { FiSearch } from "react-icons/fi";
 
 export function WelcomeBanner({ greeting = "Welcome back", name, text }) {
   return (
@@ -45,6 +46,80 @@ export function PageHeader({ title, subtitle, action }) {
         {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
       </div>
       {action}
+    </div>
+  );
+}
+
+const AVATAR_TONES = [
+  "bg-indigo-100 text-indigo-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-amber-100 text-amber-700",
+  "bg-rose-100 text-rose-700",
+  "bg-sky-100 text-sky-700",
+  "bg-violet-100 text-violet-700",
+];
+
+export function Avatar({ name = "?", className = "w-9 h-9" }) {
+  const sum = [...name].reduce((s, c) => s + c.charCodeAt(0), 0);
+  return (
+    <span className={`grid place-items-center rounded-full font-semibold shrink-0 ${AVATAR_TONES[sum % AVATAR_TONES.length]} ${className}`}>
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+const ROLE_TONES = {
+  admin: "bg-rose-50 text-rose-700",
+  instructor: "bg-amber-50 text-amber-700",
+  student: "bg-indigo-50 text-indigo-700",
+};
+
+export function RoleBadge({ role }) {
+  return (
+    <span className={`badge capitalize ${ROLE_TONES[role] || "bg-slate-100 text-slate-700"}`}>{role}</span>
+  );
+}
+
+export function SearchBox({ value, onChange, placeholder = "Search..." }) {
+  return (
+    <div className="relative w-full sm:w-72">
+      <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="input pl-9"
+      />
+    </div>
+  );
+}
+
+export function EmptyState({ icon: Icon, title, text, action }) {
+  return (
+    <div className="card text-center py-14 px-4">
+      {Icon && (
+        <span className="mx-auto grid place-items-center w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mb-4">
+          <Icon size={26} />
+        </span>
+      )}
+      <h3 className="text-lg font-semibold text-slate-800">{title}</h3>
+      {text && <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">{text}</p>}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+export function CardSkeleton({ count = 6 }) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="card p-4 animate-pulse">
+          <div className="h-40 rounded-xl bg-slate-200" />
+          <div className="h-4 w-3/4 bg-slate-200 rounded mt-4" />
+          <div className="h-3 w-full bg-slate-100 rounded mt-3" />
+          <div className="h-3 w-2/3 bg-slate-100 rounded mt-2" />
+        </div>
+      ))}
     </div>
   );
 }

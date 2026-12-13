@@ -1,87 +1,81 @@
-import { API_URL } from "../apiConfig";
 import React, { useContext, useState } from "react";
-import { AuthContext } from "../context/AuthContext";
 import axios from "axios";
 import { toast } from "react-toastify";
-import BackButton from "./BackButton";
+import { AuthContext } from "../context/AuthContext";
+import { Avatar, RoleBadge, PageHeader } from "./ui";
+import { API_URL } from "../apiConfig";
 
 function Profile() {
-  const { userName, userRole, setUserName } = useContext(AuthContext);
-
+  const { userName, role, setUserName } = useContext(AuthContext);
   const [editMode, setEditMode] = useState(false);
   const [newName, setNewName] = useState(userName);
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = async () => {
-    if (!newName.trim()) {
-      toast.error("Name cannot be empty");
-      return;
-    }
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!newName.trim()) return toast.error("Name cannot be empty");
 
+    setSaving(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await axios.put(
         `${API_URL}/api/users/update-profile`,
-        { name: newName },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { name: newName.trim() },
+        { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
-
       setUserName(res.data.user.name);
       localStorage.setItem("userName", res.data.user.name);
       setEditMode(false);
       toast.success("Profile updated!");
     } catch (err) {
-      console.error("Profile update error:", err.response?.data || err.message);
-      toast.error("Failed to update profile");
+      toast.error(err.response?.data?.message || "Failed to update profile");
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div className="max-w-lg mx-auto mt-10 p-6 bg-white shadow-lg rounded-lg">
-      <BackButton goTo="/dashboard" /> {/* ✅ Back button */}
-      <h2 className="text-2xl font-bold mb-4">User Profile</h2>
+    <>
+      <PageHeader title="Your profile" subtitle="Manage how your name appears across EduSphere." />
 
-      <p className="mb-2">
-        <strong>Role:</strong> {userRole}
-      </p>
+      <div className="card max-w-xl overflow-hidden">
+        <div className="h-24 bg-gradient-to-r from-indigo-600 to-violet-600" />
+        <div className="px-6 pb-6">
+          <Avatar name={userName || "U"} className="w-20 h-20 text-3xl -mt-10 ring-4 ring-white" />
 
-      {editMode ? (
-        <>
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            className="w-full mb-3 p-2 border border-gray-300 rounded"
-          />
-          <button
-            onClick={handleSave}
-            className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 mr-2"
-          >
-            Save
-          </button>
-          <button
-            onClick={() => {
-              setNewName(userName);
-              setEditMode(false);
-            }}
-            className="bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500"
-          >
-            Cancel
-          </button>
-        </>
-      ) : (
-        <>
-          <p className="mb-2">
-            <strong>Name:</strong> {userName}
-          </p>
-          <button
-            onClick={() => setEditMode(true)}
-            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
-          >
-            Edit Profile
-          </button>
-        </>
-      )}
-    </div>
+          {editMode ? (
+            <form onSubmit={handleSave} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Full name</label>
+                <input value={newName} onChange={(e) => setNewName(e.target.value)} className="input" autoFocus />
+              </div>
+              <div className="flex gap-3">
+                <button type="submit" disabled={saving} className="btn-primary">
+                  {saving ? "Saving..." : "Save changes"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewName(userName);
+                    setEditMode(false);
+                  }}
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-4">
+              <h3 className="text-xl font-bold text-slate-800">{userName}</h3>
+              <div className="mt-2">{role && <RoleBadge role={role} />}</div>
+              <button onClick={() => setEditMode(true)} className="btn-secondary mt-5">
+                Edit profile
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
