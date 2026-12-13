@@ -1,6 +1,9 @@
 import React from "react";
 import { FiBookOpen, FiCheckCircle, FiUsers } from "react-icons/fi";
 
+// ✏️ Edit these two values
+const DEVELOPER = { name: "Aditya Chandwade", url: "https://github.com/adityachandwade" };
+
 const FEATURES = [
   { icon: FiBookOpen, text: "Learn from courses built by instructors" },
   { icon: FiCheckCircle, text: "Submit assignments and get graded feedback" },
@@ -14,6 +17,12 @@ const Logo = ({ dark }) => (
     </span>
     <span className={`text-lg font-bold ${dark ? "text-slate-800" : "text-white"}`}>EduSphere</span>
   </div>
+);
+
+const DevLink = ({ className }) => (
+  <a href={DEVELOPER.url} target="_blank" rel="noopener noreferrer" className={className}>
+    {DEVELOPER.name}
+  </a>
 );
 
 export default function AuthLayout({ title, subtitle, children, footer }) {
@@ -34,11 +43,14 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
             ))}
           </ul>
         </div>
-        <p className="text-sm text-indigo-200">© {new Date().getFullYear()} EduSphere</p>
+        <p className="text-sm text-indigo-200">
+          © {new Date().getFullYear()} EduSphere · Developed by{" "}
+          <DevLink className="font-semibold text-white hover:underline" />
+        </p>
       </div>
 
-      <div className="flex items-center justify-center p-6 sm:p-10 bg-slate-50 min-h-screen lg:min-h-0">
-        <div className="w-full max-w-md">
+      <div className="flex flex-col items-center justify-center p-6 sm:p-10 bg-slate-50 min-h-screen lg:min-h-0">
+        <div className="w-full max-w-md my-auto">
           <div className="lg:hidden mb-8">
             <Logo dark />
           </div>
@@ -47,6 +59,9 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
           {children}
           <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>
         </div>
+        <p className="lg:hidden mt-8 text-xs text-slate-400">
+          Developed by <DevLink className="font-medium text-slate-500 hover:text-indigo-600" />
+        </p>
       </div>
     </div>
   );

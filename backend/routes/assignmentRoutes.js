@@ -74,6 +74,77 @@ router.get("/my-submissions", authMiddleware, async (req, res) => {
   }
 });
 
+// ---------- STUDENT: performance summary ----------
+router.get("/my-performance", authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== "student") {
+      return res.status(403).json({ message: "Only students can view this" });
+    }
+
+    const enrollments = await Enrollment.find({ studentId: req.user.id })
+      .populate("courseId", "title")
+      .lean();
+    const courses = enrollments.map((e) => e.courseId).filter(Boolean);
+
+    const assignments = await Assignment.find({
+      courseId: { $in: courses.map((c) => c._id) },
+    }).lean();
+    const subs = await Submission.find({
+      studentId: req.user.id,
+      assignmentId: { $in: assignments.map((a) => a._id) },
+    }).lean();
+
+    const subByAssignment = new Map(subs.map((s) => [String(s.assignmentId), s]));
+    const avgOf = (grades) =>
+      grades.length ? Math.round(grades.reduce((sum, g) => sum + g, 0) / grades.length) : null;
+
+    const perCourse = courses.map((course) => {
+      const list = assignments.filter((a) => String(a.courseId) === String(course._id));
+      const submitted = list.filter((a) => subByAssignment.has(String(a._id)));
+      const grades = submitted
+        .map((a) => subByAssignment.get(String(a._id)).grade)
+        .filter((g) => g != null);
+      return {
+        courseId: course._id,
+        title: course.title,
+        total: list.length,
+        submitted: submitted.length,
+        graded: grades.length,
+        average: avgOf(grades),
+      };
+    });
+
+    const gradedSubs = subs.filter((s) => s.grade != null);
+    const assignmentById = new Map(assignments.map((a) => [String(a._id), a]));
+    const courseTitle = new Map(courses.map((c) => [String(c._id), c.title]));
+
+    const recentGrades = gradedSubs
+      .sort((a, b) => new Date(b.updatedAt || b.submittedAt) - new Date(a.updatedAt || a.submittedAt))
+      .slice(0, 6)
+      .map((s) => {
+        const a = assignmentById.get(String(s.assignmentId));
+        return {
+          assignmentTitle: a?.title,
+          courseTitle: courseTitle.get(String(a?.courseId)),
+          grade: s.grade,
+          feedback: s.feedback,
+          gradedAt: s.updatedAt || s.submittedAt,
+        };
+      });
+
+    res.json({
+      overallAverage: avgOf(gradedSubs.map((s) => s.grade)),
+      totalAssignments: assignments.length,
+      submitted: subs.length,
+      graded: gradedSubs.length,
+      perCourse,
+      recentGrades,
+    });
+  } catch (err) {
+    serverError(res, err, "my-performance");
+  }
+});
+
 // ---------- INSTRUCTOR: create assignment ----------
 router.post("/:courseId", authMiddleware, uploadSingle, async (req, res) => {
   try {

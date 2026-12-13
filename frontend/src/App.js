@@ -24,6 +24,7 @@ import Courses from "./pages/Courses";
 import Assignments from "./pages/Assignments";
 import MyEnrollments from "./pages/MyEnrollments";
 import CourseDetail from "./pages/CourseDetail";
+import MyPerformance from "./pages/MyPerformance";
 
 // Admin pages
 import ManageUsers from "./pages/ManageUsers";
@@ -64,6 +65,7 @@ function App() {
             <Route path="/assignments" element={guard("student", <Assignments />)} />
             <Route path="/assignments/:courseId" element={guard("student", <Assignments />)} />
             <Route path="/my-enrollments" element={guard("student", <MyEnrollments />)} />
+            <Route path="/performance" element={guard("student", <MyPerformance />)} />
 
             {/* Instructor */}
             <Route path="/instructor-dashboard" element={guard("instructor", <InstructorDashboard />)} />

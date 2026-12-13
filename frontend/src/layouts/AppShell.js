@@ -3,7 +3,7 @@ import { NavLink, Outlet, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
   FiGrid, FiBookOpen, FiLayers, FiFileText, FiUsers,
-  FiSettings, FiUser, FiLogOut, FiMenu, FiX,
+  FiSettings, FiUser, FiLogOut, FiMenu, FiX, FiTrendingUp,
 } from "react-icons/fi";
 import { AuthContext } from "../context/AuthContext";
 
@@ -13,6 +13,7 @@ const NAV = {
     { to: "/courses", label: "Browse courses", icon: FiBookOpen },
     { to: "/my-enrollments", label: "My enrollments", icon: FiLayers },
     { to: "/assignments", label: "Assignments", icon: FiFileText },
+    { to: "/performance", label: "My performance", icon: FiTrendingUp },
   ],
   instructor: [
     { to: "/instructor-dashboard", label: "Dashboard", icon: FiGrid },
