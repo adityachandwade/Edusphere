@@ -1,25 +1,37 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import FeatureLayout from "../layouts/FeatureLayout";
-import { API_URL } from "../apiConfig";
+import {
+  FiArrowLeft, FiPlus, FiX, FiTrash2, FiCalendar,
+  FiPaperclip, FiUsers, FiFileText,
+} from "react-icons/fi";
+import { PageHeader, Avatar, EmptyState } from "../components/ui";
+import { API_URL, assetUrl } from "../apiConfig";
 
 const emptyForm = { title: "", description: "", dueDate: "", file: null };
-const fileHref = (p) => `${API_URL}/${String(p).replace(/\\/g, "/").replace(/^\/+/, "")}`;
 
 function InstructorAssignments() {
   const { courseId } = useParams();
   const token = localStorage.getItem("token");
   const authConfig = { headers: { Authorization: `Bearer ${token}` } };
 
+  const [courseTitle, setCourseTitle] = useState("");
   const [assignments, setAssignments] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [submissions, setSubmissions] = useState({});
   const [edits, setEdits] = useState({});
+
+  useEffect(() => {
+    axios
+      .get(`${API_URL}/api/courses/${courseId}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => setCourseTitle((res.data.course || res.data).title || ""))
+      .catch(() => {});
+  }, [courseId, token]);
 
   const loadAssignments = useCallback(async () => {
     try {
@@ -67,6 +79,7 @@ function InstructorAssignments() {
       toast.success("Assignment created");
       setForm(emptyForm);
       formEl.reset();
+      setShowForm(false);
       loadAssignments();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to create assignment");
@@ -111,133 +124,246 @@ function InstructorAssignments() {
     }
   };
 
-  if (loading) return <FeatureLayout>Loading assignments...</FeatureLayout>;
-
   return (
-    <FeatureLayout>
-      <h2 className="text-2xl font-bold mb-4">📄 Assignments</h2>
+    <>
+      <Link
+        to="/instructor/courses"
+        className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 mb-4"
+      >
+        <FiArrowLeft size={16} /> My courses
+      </Link>
 
-      {/* Create form */}
-      <form onSubmit={handleCreate} className="bg-blue-50 p-4 rounded-xl mb-6 space-y-3">
-        <h3 className="font-semibold">New assignment</h3>
-        <input
-          required
-          value={form.title}
-          onChange={(e) => setForm({ ...form, title: e.target.value })}
-          placeholder="Title"
-          className="w-full p-2 border rounded"
-        />
-        <textarea
-          rows="3"
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          placeholder="Instructions"
-          className="w-full p-2 border rounded"
-        />
-        <div className="flex flex-wrap gap-3">
-          <input
-            type="datetime-local"
-            value={form.dueDate}
-            onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-            className="p-2 border rounded"
-          />
-          <input
-            type="file"
-            onChange={(e) => setForm({ ...form, file: e.target.files[0] || null })}
-            className="p-2"
-          />
+      <PageHeader
+        title="Assignments"
+        subtitle={courseTitle || "Create and grade work for this course."}
+        action={
+          !showForm && (
+            <button onClick={() => setShowForm(true)} className="btn-primary">
+              <FiPlus size={16} /> New assignment
+            </button>
+          )
+        }
+      />
+
+      {showForm && (
+        <form onSubmit={handleCreate} className="card p-5 sm:p-6 mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="md:col-span-2 flex items-center justify-between">
+            <h3 className="text-lg font-semibold text-slate-800">New assignment</h3>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="text-slate-400 hover:text-slate-600"
+              aria-label="Close form"
+            >
+              <FiX size={20} />
+            </button>
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
+            <input
+              required
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="e.g. Chapter 3 problem set"
+              className="input"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium text-slate-700 mb-1">Instructions</label>
+            <textarea
+              rows="3"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="What should students do?"
+              className="input"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Due date (optional)</label>
+            <input
+              type="datetime-local"
+              value={form.dueDate}
+              onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+              className="input"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Attachment (optional)</label>
+            <input
+              type="file"
+              onChange={(e) => setForm({ ...form, file: e.target.files[0] || null })}
+              className="block w-full text-sm text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+            />
+          </div>
+
+          <div className="md:col-span-2 flex gap-3">
+            <button type="submit" disabled={saving} className="btn-primary">
+              {saving ? "Creating..." : "Create assignment"}
+            </button>
+            <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {loading ? (
+        <div className="space-y-4">
+          {[1, 2].map((i) => (
+            <div key={i} className="card p-5 animate-pulse">
+              <div className="h-5 w-1/3 bg-slate-200 rounded" />
+              <div className="h-3 w-2/3 bg-slate-100 rounded mt-3" />
+            </div>
+          ))}
         </div>
-        <button
-          type="submit"
-          disabled={saving}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-        >
-          {saving ? "Creating..." : "Create assignment"}
-        </button>
-      </form>
-
-      {/* List */}
-      {assignments.length === 0 ? (
-        <p className="text-gray-600">No assignments yet for this course.</p>
+      ) : assignments.length === 0 ? (
+        <EmptyState
+          icon={FiFileText}
+          title="No assignments yet"
+          text="Create the first assignment for this course."
+          action={
+            !showForm && (
+              <button onClick={() => setShowForm(true)} className="btn-primary">
+                <FiPlus size={16} /> New assignment
+              </button>
+            )
+          }
+        />
       ) : (
         <div className="space-y-4">
           {assignments.map((a) => {
-            const overdue = a.dueDate && new Date(a.dueDate) < new Date();
+            const closed = a.dueDate && new Date(a.dueDate) < new Date();
             const subs = submissions[a._id] || [];
+            const gradedCount = subs.filter((s) => s.grade != null).length;
+
             return (
-              <div key={a._id} className="border rounded-xl p-4 bg-white shadow-sm">
-                <div className="flex justify-between items-start gap-3">
-                  <div>
-                    <h3 className="text-lg font-semibold">{a.title}</h3>
-                    {a.description && <p className="text-gray-600">{a.description}</p>}
-                    <p className="text-sm text-gray-500 mt-1">
-                      {a.dueDate ? `Due ${new Date(a.dueDate).toLocaleString()}` : "No deadline"}
-                      {overdue && (
-                        <span className="ml-2 px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs">
-                          Closed
-                        </span>
-                      )}
-                    </p>
-                    {a.filePath && (
-                      <a href={fileHref(a.filePath)} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline">
-                        Attached file
-                      </a>
+              <div key={a._id} className="card p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-semibold text-slate-800">{a.title}</h3>
+                      <span
+                        className={`badge ${
+                          closed ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        {closed ? "Closed" : "Open"}
+                      </span>
+                    </div>
+                    {a.description && (
+                      <p className="text-sm text-slate-600 mt-1 whitespace-pre-line">{a.description}</p>
                     )}
+                    <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-slate-500">
+                      <span className="inline-flex items-center gap-1.5">
+                        <FiCalendar size={14} />
+                        {a.dueDate ? `Due ${new Date(a.dueDate).toLocaleString()}` : "No deadline"}
+                      </span>
+                      {a.filePath && (
+                        <a
+                          href={assetUrl(a.filePath)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-indigo-600 hover:underline"
+                        >
+                          <FiPaperclip size={14} /> Attachment
+                        </a>
+                      )}
+                    </div>
                   </div>
+
                   <div className="flex gap-2 shrink-0">
-                    <button onClick={() => toggleSubmissions(a._id)} className="px-3 py-1 bg-indigo-600 text-white rounded-lg">
-                      {openId === a._id ? "Hide submissions" : "Submissions"}
+                    <button onClick={() => toggleSubmissions(a._id)} className="btn-primary !px-3 !py-1.5">
+                      <FiUsers size={14} /> {openId === a._id ? "Hide" : "Submissions"}
                     </button>
-                    <button onClick={() => handleDelete(a._id)} className="px-3 py-1 bg-red-600 text-white rounded-lg">
-                      Delete
+                    <button
+                      onClick={() => handleDelete(a._id)}
+                      className="btn-secondary !px-3 !py-1.5 !text-red-600 hover:!bg-red-50"
+                      aria-label="Delete assignment"
+                    >
+                      <FiTrash2 size={14} />
                     </button>
                   </div>
                 </div>
 
                 {openId === a._id && (
-                  <div className="mt-4 space-y-3">
+                  <div className="mt-5 border-t border-slate-100 pt-4">
+                    <p className="text-sm font-medium text-slate-700 mb-3">
+                      {subs.length} submission{subs.length === 1 ? "" : "s"} · {gradedCount} graded
+                    </p>
+
                     {subs.length === 0 ? (
-                      <p className="text-gray-500 text-sm">No submissions yet.</p>
+                      <p className="text-sm text-slate-500">No one has submitted yet.</p>
                     ) : (
-                      subs.map((s) => (
-                        <div key={s._id} className="bg-gray-50 p-3 rounded-lg">
-                          <div className="flex justify-between text-sm">
-                            <span className="font-medium">
-                              {s.studentId?.name} <span className="text-gray-500">({s.studentId?.email})</span>
-                            </span>
-                            <span className="text-gray-500">{new Date(s.submittedAt).toLocaleString()}</span>
-                          </div>
-                          {a.dueDate && new Date(s.submittedAt) > new Date(a.dueDate) && (
-                            <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800">Late</span>
-                          )}
-                          {s.answerText && <p className="mt-2 whitespace-pre-wrap">{s.answerText}</p>}
-                          {s.fileUrl && (
-                            <a href={fileHref(s.fileUrl)} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline">
-                              Submitted file
-                            </a>
-                          )}
-                          <div className="mt-3 flex flex-wrap gap-2 items-center">
-                            <input
-                              type="number"
-                              min="0"
-                              max="100"
-                              placeholder="Grade /100"
-                              value={edits[s._id]?.grade ?? s.grade ?? ""}
-                              onChange={(e) => setEdit(s._id, "grade", e.target.value)}
-                              className="w-28 p-2 border rounded"
-                            />
-                            <input
-                              placeholder="Feedback"
-                              value={edits[s._id]?.feedback ?? s.feedback ?? ""}
-                              onChange={(e) => setEdit(s._id, "feedback", e.target.value)}
-                              className="flex-1 min-w-[160px] p-2 border rounded"
-                            />
-                            <button onClick={() => handleGrade(a._id, s)} className="px-3 py-2 bg-green-600 text-white rounded-lg">
-                              {s.grade != null ? "Update" : "Save grade"}
-                            </button>
-                          </div>
-                        </div>
-                      ))
+                      <div className="space-y-3">
+                        {subs.map((s) => {
+                          const late = a.dueDate && new Date(s.submittedAt) > new Date(a.dueDate);
+                          return (
+                            <div key={s._id} className="rounded-xl border border-slate-200 p-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-3">
+                                  <Avatar name={s.studentId?.name || "?"} />
+                                  <div>
+                                    <p className="text-sm font-medium text-slate-800">{s.studentId?.name}</p>
+                                    <p className="text-xs text-slate-500">{s.studentId?.email}</p>
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 text-xs">
+                                  {late && <span className="badge bg-amber-50 text-amber-700">Late</span>}
+                                  <span
+                                    className={`badge ${
+                                      s.grade != null ? "bg-emerald-50 text-emerald-700" : "bg-sky-50 text-sky-700"
+                                    }`}
+                                  >
+                                    {s.grade != null ? `Graded ${s.grade}/100` : "Needs grading"}
+                                  </span>
+                                  <span className="text-slate-400">{new Date(s.submittedAt).toLocaleString()}</span>
+                                </div>
+                              </div>
+
+                              {s.answerText && (
+                                <p className="mt-3 text-sm text-slate-700 bg-slate-50 rounded-xl p-3 whitespace-pre-wrap">
+                                  {s.answerText}
+                                </p>
+                              )}
+                              {s.fileUrl && (
+                                <a
+                                  href={assetUrl(s.fileUrl)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mt-2 inline-flex items-center gap-1.5 text-sm text-indigo-600 hover:underline"
+                                >
+                                  <FiPaperclip size={14} /> Submitted file
+                                </a>
+                              )}
+
+                              <div className="mt-3 grid grid-cols-1 sm:grid-cols-[110px_1fr_auto] gap-2">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="100"
+                                  placeholder="Grade /100"
+                                  value={edits[s._id]?.grade ?? s.grade ?? ""}
+                                  onChange={(e) => setEdit(s._id, "grade", e.target.value)}
+                                  className="input"
+                                />
+                                <input
+                                  placeholder="Feedback for the student"
+                                  value={edits[s._id]?.feedback ?? s.feedback ?? ""}
+                                  onChange={(e) => setEdit(s._id, "feedback", e.target.value)}
+                                  className="input"
+                                />
+                                <button onClick={() => handleGrade(a._id, s)} className="btn-primary">
+                                  {s.grade != null ? "Update" : "Save grade"}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     )}
                   </div>
                 )}
@@ -246,7 +372,7 @@ function InstructorAssignments() {
           })}
         </div>
       )}
-    </FeatureLayout>
+    </>
   );
 }
 
