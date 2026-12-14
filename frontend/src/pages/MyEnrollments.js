@@ -4,12 +4,13 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FiLayers } from "react-icons/fi";
 import CourseCard from "../components/CourseCard";
-import { PageHeader, EmptyState, CardSkeleton } from "../components/ui";
+import { PageHeader, SearchBox, EmptyState, CardSkeleton } from "../components/ui";
 import { API_URL } from "../apiConfig";
 
 function MyEnrollments() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
   const token = localStorage.getItem("token");
 
   useEffect(() => {
@@ -43,12 +44,20 @@ function MyEnrollments() {
     }
   };
 
+  const q = query.trim().toLowerCase();
+  const visible = courses.filter((c) => `${c.title} ${c.description}`.toLowerCase().includes(q));
+
   return (
     <>
-      <PageHeader 
+      <PageHeader
         title="My enrollments"
         subtitle="Courses you've joined."
-        action={<Link to="/courses" className="btn-secondary">Find more courses</Link>}
+        action={
+          <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-2">
+            <SearchBox value={query} onChange={setQuery} placeholder="Search my courses..." />
+            <Link to="/courses" className="btn-secondary">Find more courses</Link>
+          </div>
+        }
       />
 
       {loading ? (
@@ -60,24 +69,22 @@ function MyEnrollments() {
           text="Browse the catalog and join your first course."
           action={<Link to="/courses" className="btn-primary">Browse courses</Link>}
         />
+      ) : visible.length === 0 ? (
+        <EmptyState icon={FiLayers} title="No matching courses" text={`Nothing matches "${query}".`} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {courses.map((course) => (
+          {visible.map((course) => (
             <CourseCard
               key={course._id}
               course={course}
+              to={`/courses/${course._id}`}
               footer={
-                <div className="flex gap-2">
-                  <Link to={`/courses/${course._id}`} className="btn-primary flex-1">
-                    Open course
-                  </Link>
-                  <button
-                    onClick={() => handleUnenroll(course)}
-                    className="btn-secondary !text-red-600 hover:!bg-red-50"
-                  >
-                    Unenroll
-                  </button>
-                </div>
+                <button
+                  onClick={() => handleUnenroll(course)}
+                  className="btn-secondary w-full !text-red-600 hover:!bg-red-50"
+                >
+                  Unenroll
+                </button>
               }
             />
           ))}

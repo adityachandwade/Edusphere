@@ -7,6 +7,7 @@ import {
 } from "react-icons/fi";
 import { AuthContext } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
+import ConfirmDialog from "../components/ConfirmDialog";
 
 const NAV = {
   student: [
@@ -71,6 +72,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   // close the menu after navigating, and stop the page scrolling behind it
   useEffect(() => {
@@ -98,7 +100,7 @@ export default function AppShell() {
   };
 
   const handleLogout = () => {
-    if (window.__quizInProgress && !window.confirm(LEAVE_MESSAGE)) return;
+    
     logout();
     localStorage.removeItem("userRole");
     localStorage.removeItem("mustChangePassword");
@@ -179,7 +181,7 @@ export default function AppShell() {
             Profile
           </NavLink>
           <button
-            onClick={handleLogout}
+            onClick={() => setConfirmLogout(true)}
             className="w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
           >
             <FiLogOut size={18} />
@@ -276,6 +278,19 @@ export default function AppShell() {
           </ul>
         </nav>
       )}
+
+      <ConfirmDialog
+        open={confirmLogout}
+        title="Log out?"
+        message={window.__quizInProgress ? LEAVE_MESSAGE : "You'll need to sign in again to continue."}
+        confirmLabel="Log out"
+        danger
+        onConfirm={() => {
+          setConfirmLogout(false);
+          handleLogout();
+        }}
+        onCancel={() => setConfirmLogout(false)}
+      />
     </div>
   );
 }

@@ -89,19 +89,15 @@ function Courses() {
             <CourseCard
               key={course._id}
               course={course}
+              to={`/courses/${course._id}`}
               footer={
-                <div className="flex gap-2">
-                  <Link to={`/courses/${course._id}`} className="btn-secondary flex-1">
-                    Details
-                  </Link>
-                  <button
-                    onClick={() => handleEnroll(course._id)}
-                    disabled={enrolling === course._id}
-                    className="btn-primary flex-1"
-                  >
-                    {enrolling === course._id ? "Enrolling..." : "Enroll"}
-                  </button>
-                </div>
+                <button
+                  onClick={() => handleEnroll(course._id)}
+                  disabled={enrolling === course._id}
+                  className="btn-primary w-full"
+                >
+                  {enrolling === course._id ? "Enrolling..." : "Enroll"}
+                </button>
               }
             />
           ))}

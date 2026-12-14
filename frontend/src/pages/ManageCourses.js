@@ -4,7 +4,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { FiPlus, FiEdit2, FiTrash2, FiFileText, FiBookOpen, FiX, FiHelpCircle } from "react-icons/fi";
 import CourseCard from "../components/CourseCard";
-import { PageHeader, EmptyState, CardSkeleton } from "../components/ui";
+import { PageHeader, SearchBox, EmptyState, CardSkeleton } from "../components/ui";
 import { API_URL } from "../apiConfig";
 
 const emptyForm = { title: "", description: "", thumbnail: null, videoUrl: "", resourceLink: "" };
@@ -16,6 +16,7 @@ function ManageCourses() {
   const [showForm, setShowForm] = useState(false);
   const [editingCourse, setEditingCourse] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
+  const [query, setQuery] = useState("");
 
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
@@ -110,7 +111,8 @@ function ManageCourses() {
       toast.error(err.response?.data?.message || "Failed to delete course!");
     }
   };
-
+  const q = query.trim().toLowerCase();
+  const visibleCourses = courses.filter((c) => `${c.title} ${c.description}`.toLowerCase().includes(q));
   return (
     <>
       <PageHeader
@@ -179,7 +181,11 @@ function ManageCourses() {
           </form>
         </div>
       )}
-
+      {!loading && courses.length > 0 && (
+        <div className="mb-4">
+          <SearchBox value={query} onChange={setQuery} placeholder="Search your courses..." />
+        </div>
+      )}
       {loading ? (
         <CardSkeleton count={3} />
       ) : courses.length === 0 ? (
@@ -191,7 +197,7 @@ function ManageCourses() {
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {courses.map((c) => (
+          {visibleCourses.map((c) => (
             <CourseCard
               key={c._id}
               course={c}
@@ -214,6 +220,9 @@ function ManageCourses() {
             />
           ))}
         </div>
+      )}
+      {!loading && courses.length > 0 && visibleCourses.length === 0 && (
+        <p className="text-sm text-slate-500 text-center py-10">No courses match "{query}".</p>
       )}
     </>
   );

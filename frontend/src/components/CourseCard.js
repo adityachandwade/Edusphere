@@ -1,15 +1,33 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FiBookOpen } from "react-icons/fi";
 import { assetUrl } from "../apiConfig";
 import { Avatar } from "./ui";
 
-export default function CourseCard({ course, footer }) {
+export default function CourseCard({ course, footer, to }) {
+  const navigate = useNavigate();
   const [broken, setBroken] = useState(false);
   const thumb = assetUrl(course.thumbnail);
   const instructor = course.instructorId?.name;
 
+  const handleClick = (e) => {
+    if (!to) return;
+    if (e.target.closest("button, a, input, select, textarea, label")) return;
+    navigate(to);
+  };
+
   return (
-    <div className="card overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+    <div
+      onClick={handleClick}
+      onKeyDown={(e) => {
+        if (to && e.target === e.currentTarget && e.key === "Enter") navigate(to);
+      }}
+      role={to ? "link" : undefined}
+      tabIndex={to ? 0 : undefined}
+      className={`card overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md ${
+        to ? "cursor-pointer hover:-translate-y-0.5 active:scale-[0.99]" : ""
+      }`}
+    >
       <div className="h-40 bg-gradient-to-br from-indigo-100 via-violet-100 to-sky-100">
         {thumb && !broken ? (
           <img

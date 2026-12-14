@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { FiArrowRight } from "react-icons/fi";
+
 import { assetUrl } from "../apiConfig";
 
 function DashboardCard({
@@ -25,7 +25,7 @@ function DashboardCard({
     <div
       onClick={handleClick}
       className={`card p-5 flex flex-col transition-all duration-200 ${
-        route ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-200" : ""
+        route ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-200 active:scale-[0.98]" : ""
       }`}
     >
       {thumbnail && (
@@ -62,11 +62,7 @@ function DashboardCard({
         </a>
       )}
 
-      {route && (
-        <div className="mt-4 flex items-center gap-1 text-sm font-medium text-indigo-600">
-          Open <FiArrowRight size={16} />
-        </div>
-      )}
+      
     </div>
   );
 }
