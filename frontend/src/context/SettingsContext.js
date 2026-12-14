@@ -38,6 +38,11 @@ export function SettingsProvider({ children }) {
 
   useEffect(() => {
     document.title = settings.centreName;
+    try {
+      localStorage.setItem("centreName", settings.centreName);
+    } catch (e) {
+    }
+    
   }, [settings.centreName]);
 
   return (

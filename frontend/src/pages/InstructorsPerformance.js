@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { FiBriefcase, FiChevronRight } from "react-icons/fi";
-import { PageHeader, SearchBox, Avatar, EmptyState } from "../components/ui";
+import { PageHeader, SearchBox, Avatar, EmptyState, userHandle } from "../components/ui";
 import { chip } from "../components/StudentReport";
 import { API_URL } from "../apiConfig";
 
@@ -30,7 +30,7 @@ function InstructorsPerformance() {
   }, []);
 
   const q = query.trim().toLowerCase();
-  const rows = instructors.filter((i) => `${i.name} ${i.email}`.toLowerCase().includes(q));
+  const rows = instructors.filter((i) => `${i.name} ${i.username}`.toLowerCase().includes(q));
 
   return (
     <>
@@ -69,7 +69,7 @@ function InstructorsPerformance() {
                   <Avatar name={i.name} className="w-11 h-11" />
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-800 truncate">{i.name}</p>
-                    <p className="text-xs text-slate-500 truncate">{i.email}</p>
+                    <p className="text-xs text-slate-500 truncate">{userHandle(i)}</p>
                   </div>
                 </div>
                 <FiChevronRight className="text-slate-300 shrink-0" size={18} />

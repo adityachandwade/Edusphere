@@ -13,12 +13,12 @@ const Toggle = ({ checked, onChange, disabled }) => (
     aria-checked={checked}
     disabled={disabled}
     onClick={() => onChange(!checked)}
-    className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+    className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
       checked ? "bg-indigo-600" : "bg-slate-300"
     }`}
   >
     <span
-      className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+      className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${
         checked ? "translate-x-5" : ""
       }`}
     />
@@ -42,11 +42,10 @@ const Row = ({ icon: Icon, title, text, children }) => (
 
 function SystemSettings() {
   const { refreshSettings } = useSettings();
+  const isSuper = localStorage.getItem("isSuperAdmin") === "1";
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState({ centreName: "", maintenanceMessage: "", announcementText: "" });
   const [busy, setBusy] = useState(false);
-
-  const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
 
   useEffect(() => {
     const load = async () => {
@@ -56,9 +55,9 @@ function SystemSettings() {
         });
         setData(res.data);
         setDraft({
-          centreName: res.data.centreName,
-          maintenanceMessage: res.data.maintenanceMessage,
-          announcementText: res.data.announcementText,
+          centreName: res.data.centreName || "",
+          maintenanceMessage: res.data.maintenanceMessage || "",
+          announcementText: res.data.announcementText || "",
         });
       } catch (err) {
         toast.error("Failed to load settings");
@@ -70,7 +69,12 @@ function SystemSettings() {
   const save = async (patch, successMessage = "Saved") => {
     setBusy(true);
     try {
-      const res = await axios.put(`${API_URL}/api/settings`, patch, { headers });
+      const res = await axios.put(`${API_URL}/api/settings`, patch, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+          "Content-Type": "application/json",
+        },
+      });
       setData(res.data);
       refreshSettings();
       toast.success(successMessage);
@@ -82,6 +86,7 @@ function SystemSettings() {
   };
 
   const toggleMaintenance = () => {
+    if (!isSuper) return toast.error("Only the super admin can use the emergency stop");
     if (!data.maintenanceMode) {
       const ok = window.confirm(
         "Stop everything? Students and instructors will immediately lose access. Only admins can still use the site. You can turn this off here at any time."
@@ -123,9 +128,14 @@ function SystemSettings() {
               <span className={`badge mt-2 ${data.maintenanceMode ? "bg-rose-100 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>
                 {data.maintenanceMode ? "Site is STOPPED" : "Site is live"}
               </span>
+              {!isSuper && <p className="text-xs text-slate-500 mt-2">Only the super admin can use this.</p>}
             </div>
           </div>
-          <button onClick={toggleMaintenance} disabled={busy} className={data.maintenanceMode ? "btn-primary" : "btn-danger"}>
+          <button
+            onClick={toggleMaintenance}
+            disabled={busy || !isSuper}
+            className={`${data.maintenanceMode ? "btn-primary" : "btn-danger"} w-full sm:w-auto`}
+          >
             {data.maintenanceMode ? "Bring site back online" : "Stop everything"}
           </button>
         </div>
@@ -137,11 +147,12 @@ function SystemSettings() {
               value={draft.maintenanceMessage}
               onChange={(e) => setDraft({ ...draft, maintenanceMessage: e.target.value })}
               maxLength={300}
+              disabled={!isSuper}
               className="input"
             />
             <button
               onClick={() => save({ maintenanceMessage: draft.maintenanceMessage }, "Message saved")}
-              disabled={busy || draft.maintenanceMessage === data.maintenanceMessage}
+              disabled={busy || !isSuper || draft.maintenanceMessage === data.maintenanceMessage}
               className="btn-secondary"
             >
               Save message
@@ -153,13 +164,13 @@ function SystemSettings() {
       {/* Access controls */}
       <div className="card px-5 sm:px-6 divide-y divide-slate-100 mb-6">
         <Row icon={FiUserPlus} title="Allow student registration" text="Turn off to stop new students from signing up on their own.">
-          <Toggle checked={data.allowRegistration} disabled={busy} onChange={(v) => save({ allowRegistration: v })} />
+          <Toggle checked={!!data.allowRegistration} disabled={busy} onChange={(v) => save({ allowRegistration: v })} />
         </Row>
         <Row icon={FiHelpCircle} title="Pause quizzes" text="Students can't start or submit quizzes while this is on. Finished quizzes can still be reviewed.">
-          <Toggle checked={data.pauseQuizzes} disabled={busy} onChange={(v) => save({ pauseQuizzes: v })} />
+          <Toggle checked={!!data.pauseQuizzes} disabled={busy} onChange={(v) => save({ pauseQuizzes: v })} />
         </Row>
         <Row icon={FiUpload} title="Pause assignment submissions" text="Students can't submit or change assignments while this is on.">
-          <Toggle checked={data.pauseSubmissions} disabled={busy} onChange={(v) => save({ pauseSubmissions: v })} />
+          <Toggle checked={!!data.pauseSubmissions} disabled={busy} onChange={(v) => save({ pauseSubmissions: v })} />
         </Row>
       </div>
 
@@ -175,7 +186,7 @@ function SystemSettings() {
               <p className="text-sm text-slate-500">Shows a banner at the top of every page for everyone logged in.</p>
             </div>
           </div>
-          <Toggle checked={data.announcementEnabled} disabled={busy} onChange={(v) => save({ announcementEnabled: v })} />
+          <Toggle checked={!!data.announcementEnabled} disabled={busy} onChange={(v) => save({ announcementEnabled: v })} />
         </div>
         <div className="mt-4 flex flex-col sm:flex-row gap-2">
           <input

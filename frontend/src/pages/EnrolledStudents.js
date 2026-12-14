@@ -1,9 +1,9 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { FiTrash2, FiUsers } from "react-icons/fi";
-import { PageHeader, SearchBox, Avatar, EmptyState } from "../components/ui";
+import { PageHeader, SearchBox, Avatar, EmptyState, userHandle } from "../components/ui";
+
 import { API_URL } from "../apiConfig";
 
 function EnrolledStudents() {
@@ -44,7 +44,7 @@ function EnrolledStudents() {
 
   const q = query.trim().toLowerCase();
   const visible = enrollments.filter((e) =>
-    `${e.studentId?.name} ${e.studentId?.email} ${e.courseId?.title}`.toLowerCase().includes(q)
+    `${e.studentId?.name} ${e.studentId?.username} ${e.courseId?.title}`.toLowerCase().includes(q)
   );
 
   return (
@@ -91,7 +91,7 @@ function EnrolledStudents() {
                         <Avatar name={e.studentId?.name || "?"} />
                         <div className="min-w-0">
                           <p className="font-medium text-slate-800">{e.studentId?.name}</p>
-                          <p className="text-xs text-slate-500 break-all">{e.studentId?.email}</p>
+                          <p className="text-xs text-slate-500 break-all">{userHandle(e.studentId)}</p>
                         </div>
                       </div>
                     </td>

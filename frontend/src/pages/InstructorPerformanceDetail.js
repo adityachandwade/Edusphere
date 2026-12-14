@@ -5,7 +5,7 @@ import {
   FiArrowLeft, FiBookOpen, FiUsers, FiClock, FiAward,
   FiFileText, FiSend, FiHelpCircle, FiTrendingUp,
 } from "react-icons/fi";
-import { Avatar, StatCard, EmptyState } from "../components/ui";
+import { Avatar, StatCard, EmptyState, userHandle } from "../components/ui";
 import { chip } from "../components/StudentReport";
 import { API_URL } from "../apiConfig";
 
@@ -64,7 +64,7 @@ function InstructorPerformanceDetail() {
         <Avatar name={data.instructor.name} className="w-14 h-14 text-xl" />
         <div>
           <h2 className="text-xl font-bold text-slate-800">{data.instructor.name}</h2>
-          <p className="text-sm text-slate-500">{data.instructor.email}</p>
+          <p className="text-sm text-slate-500">{userHandle(data.instructor)}</p>
         </div>
       </div>
 

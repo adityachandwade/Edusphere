@@ -42,7 +42,7 @@ router.get("/my-courses", authMiddleware, async (req, res) => {
 
     const enrollments = await Enrollment.find({ studentId })
       .populate("courseId")
-      .populate("studentId", "name email");
+      .populate("studentId", "name username email studentClass");
 
     if (!enrollments || enrollments.length === 0) {
       return res.json([]); 
@@ -94,7 +94,7 @@ router.get("/instructor", authMiddleware, async (req, res) => {
     const courseIds = instructorCourses.map((c) => c._id);
 
     const enrollments = await Enrollment.find({ courseId: { $in: courseIds } })
-      .populate("studentId", "name email")
+      .populate("studentId", "name username email studentClass")
       .populate("courseId", "title");
 
     res.json(enrollments);

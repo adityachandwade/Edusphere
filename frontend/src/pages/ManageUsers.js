@@ -2,14 +2,17 @@ import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { FiUserPlus, FiTrash2, FiUsers, FiX, FiKey, FiCopy } from "react-icons/fi";
-import { PageHeader, SearchBox, Avatar, RoleBadge, EmptyState } from "../components/ui";
+import { PageHeader, SearchBox, Avatar, RoleBadge, EmptyState, userHandle } from "../components/ui";
+import { CLASS_OPTIONS } from "../utils/accounts";
 import { API_URL } from "../apiConfig";
 
 const FILTERS = ["all", "student", "instructor", "admin"];
-const emptyForm = { name: "", email: "", password: "", role: "student" };
+const emptyForm = { name: "", username: "", email: "", password: "", role: "student", studentClass: "" };
 
 function ManageUsers() {
   const token = localStorage.getItem("token");
+  const isSuper = localStorage.getItem("isSuperAdmin") === "1";
+
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -17,6 +20,7 @@ function ManageUsers() {
   const [submitting, setSubmitting] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [classFilter, setClassFilter] = useState("");
   const [resetInfo, setResetInfo] = useState(null);
 
   useEffect(() => {
@@ -47,8 +51,11 @@ function ManageUsers() {
   const visible = users.filter(
     (u) =>
       (filter === "all" || u.role === filter) &&
-      `${u.name} ${u.email}`.toLowerCase().includes(q)
+      (!classFilter || u.studentClass === classFilter) &&
+      `${u.name} ${u.username || ""} ${u.email || ""}`.toLowerCase().includes(q)
   );
+
+  const canManage = (u) => !u.isSuperAdmin && (u.role !== "admin" || isSuper);
 
   const handleChange = (e) => setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
 
@@ -56,10 +63,15 @@ function ManageUsers() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await axios.post(`${API_URL}/api/admin/users`, formData, {
+      const payload = { name: formData.name, role: formData.role, password: formData.password };
+      if (formData.role === "admin") payload.email = formData.email;
+      else payload.username = formData.username;
+      if (formData.role === "student") payload.studentClass = formData.studentClass;
+
+      const res = await axios.post(`${API_URL}/api/admin/users`, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      toast.success("User added successfully!");
+      toast.success("User added. They'll set their own password at first login.");
       setUsers((prev) => [...prev, res.data]);
       setFormData(emptyForm);
       setShowForm(false);
@@ -128,13 +140,53 @@ function ManageUsers() {
           </div>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <input name="name" value={formData.name} onChange={handleChange} placeholder="Full name" className="input" required />
-            <input name="email" type="email" value={formData.email} onChange={handleChange} placeholder="Email" className="input" required />
-            <input name="password" type="password" value={formData.password} onChange={handleChange} placeholder="Password (min 6 characters)" className="input" minLength={6} required />
             <select name="role" value={formData.role} onChange={handleChange} className="input">
               <option value="student">Student</option>
               <option value="instructor">Instructor</option>
-              <option value="admin">Admin</option>
+              {isSuper && <option value="admin">Admin</option>}
             </select>
+
+            {formData.role === "admin" ? (
+              <input name="email" type="email" value={formData.email} onChange={handleChange} placeholder="Email (admins log in with this)" className="input" required />
+            ) : (
+              <input
+                name="username"
+                value={formData.username}
+                onChange={handleChange}
+                placeholder="Username (they log in with this)"
+                className="input"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+              />
+            )}
+
+            {formData.role === "student" ? (
+              <select name="studentClass" value={formData.studentClass} onChange={handleChange} className="input">
+                <option value="">Class (optional)</option>
+                {CLASS_OPTIONS.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            ) : (
+              <div className="hidden md:block" />
+            )}
+
+            <input
+              name="password"
+              type="text"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Starting password (min 6 characters)"
+              className="input md:col-span-2"
+              minLength={6}
+              required
+            />
+            <p className="md:col-span-2 text-xs text-slate-500 -mt-2">
+              They'll be asked to choose their own password the first time they log in.
+            </p>
+
             <div className="md:col-span-2 flex gap-3">
               <button type="submit" disabled={submitting} className="btn-primary">
                 {submitting ? "Adding..." : "Add user"}
@@ -159,7 +211,15 @@ function ManageUsers() {
             </button>
           ))}
         </div>
-        <SearchBox value={query} onChange={setQuery} placeholder="Search name or email..." />
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="input sm:!w-auto">
+            <option value="">All classes</option>
+            {CLASS_OPTIONS.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <SearchBox value={query} onChange={setQuery} placeholder="Search name or username..." />
+        </div>
       </div>
 
       {loading ? (
@@ -178,6 +238,7 @@ function ManageUsers() {
                 <tr>
                   <th className="px-5 py-3 font-semibold">User</th>
                   <th className="px-5 py-3 font-semibold">Role</th>
+                  <th className="px-5 py-3 font-semibold">Class</th>
                   <th className="px-5 py-3 font-semibold">Joined</th>
                   <th className="px-5 py-3 font-semibold text-right">Actions</th>
                 </tr>
@@ -190,45 +251,49 @@ function ManageUsers() {
                         <Avatar name={u.name} />
                         <div className="min-w-0">
                           <p className="font-medium text-slate-800">{u.name}</p>
-                          <p className="text-xs text-slate-500 break-all">{u.email}</p>
+                          <p className="text-xs text-slate-500 break-all">{userHandle(u)}</p>
                         </div>
                       </div>
                     </td>
-                    <td data-label="Role" className="px-5 py-3"><RoleBadge role={u.role} /></td>
+                    <td data-label="Role" className="px-5 py-3"><RoleBadge role={u.role} superAdmin={u.isSuperAdmin} /></td>
+                    <td data-label="Class" className="px-5 py-3 text-slate-600">{u.studentClass || "—"}</td>
                     <td data-label="Joined" className="px-5 py-3 text-slate-500">
                       {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}
                     </td>
                     <td className="px-5 py-3 text-right whitespace-nowrap">
-                      <button
-                        onClick={() => handleReset(u)}
-                        className="inline-grid place-items-center w-11 h-11 sm:w-9 sm:h-9 rounded-xl text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                        aria-label={`Reset password for ${u.name}`}
-                        title="Reset password"
-                      >
-                        <FiKey size={16} />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(u)}
-                        className="inline-grid place-items-center w-11 h-11 sm:w-9 sm:h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
-                        aria-label={`Delete ${u.name}`}
-                        title="Delete user"
-                      >
-                        <FiTrash2 size={16} />
-                      </button>
+                      {canManage(u) ? (
+                        <>
+                          <button
+                            onClick={() => handleReset(u)}
+                            className="inline-grid place-items-center w-11 h-11 sm:w-9 sm:h-9 rounded-xl text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                            aria-label={`Reset password for ${u.name}`}
+                            title="Reset password"
+                          >
+                            <FiKey size={16} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(u)}
+                            className="inline-grid place-items-center w-11 h-11 sm:w-9 sm:h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                            aria-label={`Delete ${u.name}`}
+                            title="Delete user"
+                          >
+                            <FiTrash2 size={16} />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-slate-400">Protected</span>
+                      )}
                     </td>
                   </tr>
-               ))}
-             </tbody>
+                ))}
+              </tbody>
             </table>
           </div>
         </div>
       )}
 
       {resetInfo && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
-          onClick={() => setResetInfo(null)}
-        >
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setResetInfo(null)}>
           <div className="card w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-slate-800">Temporary password</h3>
             <p className="text-sm text-slate-500 mt-1">

@@ -20,6 +20,9 @@ const performanceRoutes = require("./routes/performanceRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
 const maintenanceGuard = require("./middleware/maintenanceGuard");
+const ensureSuperAdmin = require("./utils/ensureSuperAdmin");
+const fixUserIndexes = require("./utils/fixUserIndexes");
+const materialRoutes = require("./routes/materialRoutes");
 
 const app = express();
 app.set("trust proxy", 1); // hosting platforms sit behind a proxy
@@ -66,7 +69,7 @@ app.use(
     windowMs: 15 * 60 * 1000,
     max: 10, // per account
     skipSuccessfulRequests: true,
-    keyGenerator: (req) => String(req.body?.email || "").toLowerCase(),
+    keyGenerator: (req) => String(req.body?.identifier || req.body?.email || "").toLowerCase(),
     standardHeaders: true,
     legacyHeaders: false,
     message: tooMany,
@@ -80,6 +83,17 @@ app.use(
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: "Too many sign-ups from this network. Try again later." },
+  })
+);
+
+app.use(
+  "/api/users/username-available",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many checks. Try again in a few minutes." },
   })
 );
 
@@ -102,11 +116,15 @@ app.use("/api/quizzes", quizRoutes);
 app.use("/api/performance", performanceRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/uploads", uploadRoutes);
-
+app.use("/api/materials", materialRoutes);
 // MongoDB
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB connected"))
+  .then(async () => {
+    console.log("✅ MongoDB connected");
+    await fixUserIndexes();
+    await ensureSuperAdmin();
+  })
   .catch((err) => console.error("❌ MongoDB connection error:", err));
 
 const PORT = process.env.PORT || 5001;

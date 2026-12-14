@@ -1,13 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
-import { FiBookOpen } from "react-icons/fi";
-import { assetUrl } from "../apiConfig";
+import CourseCover from "./CourseCover";
 import { Avatar } from "./ui";
 
 export default function CourseCard({ course, footer, to }) {
   const navigate = useNavigate();
-  const [broken, setBroken] = useState(false);
-  const thumb = assetUrl(course.thumbnail);
   const instructor = course.instructorId?.name;
 
   const handleClick = (e) => {
@@ -28,20 +25,7 @@ export default function CourseCard({ course, footer, to }) {
         to ? "cursor-pointer hover:-translate-y-0.5 active:scale-[0.99]" : ""
       }`}
     >
-      <div className="h-40 bg-gradient-to-br from-indigo-100 via-violet-100 to-sky-100">
-        {thumb && !broken ? (
-          <img
-            src={thumb}
-            alt={course.title}
-            onError={() => setBroken(true)}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full grid place-items-center text-indigo-300">
-            <FiBookOpen size={40} />
-          </div>
-        )}
-      </div>
+      <CourseCover title={course.title} className="h-36" />
 
       <div className="p-4 flex-1 flex flex-col">
         <h3 className="font-semibold text-slate-800 line-clamp-1">{course.title}</h3>

@@ -6,8 +6,24 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const authMiddleware = require("../middleware/authMiddleware");
 const { getSettings } = require("../utils/settings");
+const { CLASSES, USERNAME_RE, normalizeUsername,duplicateField } = require("../utils/accounts");
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const USERNAME_HELP = "Use 3 to 20 letters, numbers, dots or underscores";
+
+// ---- is this username free? (used live on the sign-up form) ----
+router.get("/username-available", async (req, res) => {
+  const username = normalizeUsername(req.query.u);
+  if (!USERNAME_RE.test(username)) {
+    return res.json({ valid: false, available: false, message: USERNAME_HELP });
+  }
+  try {
+    const taken = await User.exists({ username });
+    res.json({ valid: true, available: !taken, message: taken ? "That username is taken" : "Available" });
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+});
 
 // ====================
 // REGISTER (students only; instructors and admins are created by an admin)
@@ -23,47 +39,60 @@ router.post("/register", async (req, res) => {
     }
 
     const name = String(req.body.name || "").trim();
-    const email = String(req.body.email || "").trim().toLowerCase();
+    const username = normalizeUsername(req.body.username);
     const password = String(req.body.password || "");
+    const studentClass = String(req.body.studentClass || "");
 
-    if (!name || !email || !password) {
-      return res.status(400).json({ error: "All fields are required" });
+    if (name.length < 2 || name.length > 60) {
+      return res.status(400).json({ error: "Please enter your full name" });
     }
-    if (!EMAIL_RE.test(email)) {
-      return res.status(400).json({ error: "Please enter a valid email address" });
+    if (!USERNAME_RE.test(username)) {
+      return res.status(400).json({ error: USERNAME_HELP });
     }
     if (password.length < 6) {
       return res.status(400).json({ error: "Password must be at least 6 characters" });
     }
-    if (await User.findOne({ email })) {
-      return res.status(400).json({ error: "Email already registered" });
+    if (!CLASSES.includes(studentClass)) {
+      return res.status(400).json({ error: "Please choose your class" });
+    }
+    if (await User.exists({ username })) {
+      return res.status(400).json({ error: "That username is taken" });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
-    await User.create({ name, email, password: hashedPassword, role: "student" });
+    await User.create({
+      name,
+      username,
+      password: await bcrypt.hash(password, 10),
+      role: "student",
+      studentClass,
+    });
 
     res.json({ message: "User registered successfully" });
   } catch (err) {
-    if (err.code === 11000) return res.status(400).json({ error: "Email already registered" });
+    if (err.code === 11000) {
+      if (duplicateField(err) === "username") return res.status(400).json({ error: "That username is taken" });
+      console.error("❌ Duplicate key while registering:", err.message);
+      return res.status(500).json({ error: "Couldn't create the account. Please try again." });
+    }
     console.error("❌ Registration error:", err.message);
     res.status(500).json({ error: "Registration failed" });
   }
 });
 
 // ====================
-// LOGIN
+// LOGIN (username for students/instructors, email for admins)
 // ====================
 router.post("/login", async (req, res) => {
   try {
-    const email = String(req.body.email || "").trim().toLowerCase();
+    const identifier = String(req.body.identifier ?? req.body.email ?? "").trim().toLowerCase();
     const password = String(req.body.password || "");
-    if (!email || !password) {
+    if (!identifier || !password) {
       return res.status(400).json({ error: "All fields are required" });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne(identifier.includes("@") ? { email: identifier } : { username: identifier });
     const isMatch = user && (await bcrypt.compare(password, user.password));
-    if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
+    if (!isMatch) return res.status(400).json({ error: "Wrong username or password" });
 
     const settings = await getSettings();
     if (settings.maintenanceMode && user.role !== "admin") {
@@ -81,8 +110,11 @@ router.post("/login", async (req, res) => {
       token,
       user: {
         name: user.name,
+        username: user.username,
         email: user.email,
         role: user.role,
+        studentClass: user.studentClass,
+        isSuperAdmin: !!user.isSuperAdmin,
         mustChangePassword: !!user.mustChangePassword,
       },
     });
@@ -93,35 +125,67 @@ router.post("/login", async (req, res) => {
 });
 
 // ====================
-// DASHBOARD
+// MY DETAILS
 // ====================
+router.get("/me", authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id)
+      .select("name username username email studentClass role studentClass isSuperAdmin mustChangePassword createdAt")
+      .lean();
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json(user);
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
 router.get("/dashboard", authMiddleware, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select("-password");
     if (!user) return res.status(404).json({ error: "User not found" });
     res.json({ message: `Welcome to your dashboard, ${user.name}!`, user });
   } catch (err) {
-    console.error("❌ Dashboard error:", err.message);
     res.status(500).json({ error: "Dashboard fetch failed" });
   }
 });
 
 // ====================
-// UPDATE PROFILE (name only)
+// UPDATE PROFILE (name, and class for students)
 // ====================
 router.put("/update-profile", authMiddleware, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    const name = String(req.body.name || "").trim();
-    if (!name) return res.status(400).json({ message: "Name cannot be empty" });
+    if (req.body.name !== undefined) {
+      const name = String(req.body.name).trim();
+      if (name.length < 2 || name.length > 60) {
+        return res.status(400).json({ message: "Please enter a valid name" });
+      }
+      user.name = name;
+    }
 
-    user.name = name;
+    if (req.body.studentClass !== undefined) {
+      if (user.role !== "student") {
+        return res.status(400).json({ message: "Only students have a class" });
+      }
+      if (!CLASSES.includes(req.body.studentClass)) {
+        return res.status(400).json({ message: "Please choose a valid class" });
+      }
+      user.studentClass = req.body.studentClass;
+    }
+
     await user.save();
-
-    const { password: _pw, ...safeUser } = user.toObject();
-    res.json({ message: "Profile updated", user: safeUser });
+    res.json({
+      message: "Profile updated",
+      user: {
+        name: user.name,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        studentClass: user.studentClass,
+      },
+    });
   } catch (err) {
     console.error("❌ Update profile error:", err.message);
     res.status(500).json({ message: "Server error" });

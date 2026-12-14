@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import { FiArrowLeft } from "react-icons/fi";
-import { Avatar } from "../components/ui";
+import { Avatar, userHandle } from "../components/ui";
 import StudentReport from "../components/StudentReport";
 import { API_URL } from "../apiConfig";
 
@@ -60,7 +60,10 @@ function StudentPerformanceDetail() {
         <Avatar name={data.student.name} className="w-14 h-14 text-xl" />
         <div>
           <h2 className="text-xl font-bold text-slate-800">{data.student.name}</h2>
-          <p className="text-sm text-slate-500">{data.student.email}</p>
+          <p className="text-sm text-slate-500">
+            {userHandle(data.student)}
+            {data.student.studentClass ? ` · ${data.student.studentClass}` : ""}
+          </p>
         </div>
       </div>
       <StudentReport

@@ -6,7 +6,7 @@ import {
   FiArrowLeft, FiPlus, FiX, FiTrash2, FiCalendar,
   FiPaperclip, FiUsers, FiFileText,
 } from "react-icons/fi";
-import { PageHeader, Avatar, EmptyState } from "../components/ui";
+import { PageHeader, Avatar, EmptyState, userHandle } from "../components/ui";
 import { API_URL, assetUrl } from "../apiConfig";
 
 const emptyForm = { title: "", description: "", dueDate: "", file: null };
@@ -308,7 +308,7 @@ function InstructorAssignments() {
                                   <Avatar name={s.studentId?.name || "?"} />
                                   <div>
                                     <p className="text-sm font-medium text-slate-800">{s.studentId?.name}</p>
-                                    <p className="text-xs text-slate-500">{s.studentId?.email}</p>
+                                    <p className="text-xs text-slate-500">{userHandle(s.studentId)}</p>
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-xs">

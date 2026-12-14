@@ -14,7 +14,7 @@ const HOME = {
 };
 
 function Login() {
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ identifier: "", password: "" });
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -29,6 +29,7 @@ function Login() {
       const res = await axios.post(`${API_URL}/api/users/login`, form);
       const { token, user } = res.data;
       login(token, user.role, user.name);
+      localStorage.setItem("isSuperAdmin", user.isSuperAdmin ? "1" : "0");
       if (user.mustChangePassword) localStorage.setItem("mustChangePassword", "1");
       else localStorage.removeItem("mustChangePassword");
       toast.success("Login successful!");
@@ -50,29 +51,29 @@ function Login() {
       subtitle="Log in to continue to your dashboard."
       footer={
         <>
-          Don't have an account?{" "}
+          New student?{" "}
           <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
-            Register
+            Create an account
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Username</label>
           <input
-            name="email"
-            type="email"
-            value={form.email}
+            name="identifier"
+            value={form.identifier}
             onChange={handleChange}
-            placeholder="you@example.com"
+            placeholder="Your username"
             className="input"
-            autoComplete="email"
-            
-            autoCapitalize="none" 
+            autoComplete="username"
+            autoCapitalize="none"
             autoCorrect="off"
+            spellCheck={false}
             required
           />
+          <p className="text-xs text-slate-400 mt-1">Admins: use your email address here.</p>
         </div>
 
         <div>
@@ -84,19 +85,20 @@ function Login() {
               value={form.password}
               onChange={handleChange}
               placeholder="Your password"
-              className="input pr-10"
+              className="input pr-12"
               autoComplete="current-password"
               required
             />
             <button
               type="button"
               onClick={() => setShowPw(!showPw)}
-              className="absolute inset-y-0 right-3 text-slate-400 hover:text-slate-600"
+              className="absolute inset-y-0 right-1 grid place-items-center w-11 text-slate-400 hover:text-slate-600"
               aria-label={showPw ? "Hide password" : "Show password"}
             >
               {showPw ? <FiEyeOff size={18} /> : <FiEye size={18} />}
             </button>
           </div>
+          <p className="text-xs text-slate-400 mt-1">Forgot it? Ask your centre's admin to reset it.</p>
         </div>
 
         <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">

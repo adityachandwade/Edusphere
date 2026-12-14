@@ -74,7 +74,10 @@ const ROLE_TONES = {
   student: "bg-indigo-50 text-indigo-700",
 };
 
-export function RoleBadge({ role }) {
+export const userHandle = (u) => (u?.username ? `@${u.username}` : u?.email || "");
+
+export function RoleBadge({ role, superAdmin }) {
+  if (superAdmin) return <span className="badge bg-slate-800 text-white">Super admin</span>;
   return (
     <span className={`badge capitalize ${ROLE_TONES[role] || "bg-slate-100 text-slate-700"}`}>{role}</span>
   );

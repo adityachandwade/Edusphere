@@ -12,7 +12,7 @@ router.get("/course/:courseId", authMiddleware, async (req, res) => {
     const submissions = await Submission.find({
       assignmentId: { $in: assignments.map((a) => a._id) },
     })
-      .populate("studentId", "name email")
+      .populate("studentId", "name username email studentClass")
       .populate("assignmentId", "title");
     res.json(submissions);
   } catch (err) {

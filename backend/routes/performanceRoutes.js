@@ -46,12 +46,12 @@ router.get("/students", authMiddleware, requireRoles("instructor", "admin"), asy
     if (scope) {
       const ids = await Enrollment.distinct("studentId", { courseId: { $in: scope } });
       students = await User.find({ _id: { $in: ids }, role: "student" })
-        .select("name email")
+        .select("name username email studentClass")
         .sort({ name: 1 })
         .lean();
     } else {
       students = await User.find({ role: "student" })
-        .select("name email")
+        .select("name username email studentClass")
         .sort({ name: 1 })
         .limit(1000)
         .lean();
@@ -76,7 +76,7 @@ router.get("/students/:id", authMiddleware, requireRoles("instructor", "admin"),
   try {
     const scope = await scopeFor(req);
     const student = await User.findOne({ _id: req.params.id, role: "student" })
-      .select("name email")
+      .select("name username email studentClass")
       .lean();
     if (!student) return res.status(404).json({ message: "Student not found" });
 
@@ -100,7 +100,7 @@ router.get("/students/:id", authMiddleware, requireRoles("instructor", "admin"),
 // ---------- ADMIN: instructors ----------
 router.get("/instructors", authMiddleware, requireRoles("admin"), async (req, res) => {
   try {
-    const instructors = await User.find({ role: "instructor" }).select("name email").sort({ name: 1 }).lean();
+    const instructors = await User.find({ role: "instructor" }).select("name username email studentClass").sort({ name: 1 }).lean();
     const summaries = await instructorSummaries(instructors.map((i) => i._id));
     res.json(
       instructors.map((i) => {
@@ -116,7 +116,7 @@ router.get("/instructors", authMiddleware, requireRoles("admin"), async (req, re
 router.get("/instructors/:id", authMiddleware, requireRoles("admin"), async (req, res) => {
   try {
     const instructor = await User.findOne({ _id: req.params.id, role: "instructor" })
-      .select("name email")
+      .select("name username email studentClass")
       .lean();
     if (!instructor) return res.status(404).json({ message: "Instructor not found" });
 

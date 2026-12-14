@@ -97,3 +97,22 @@ label {
     justify-content: flex-end;
   }
 }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wake-slide {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(360%); }
+}
+@keyframes wake-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.fade-up { animation: fade-up 0.6s ease both; }
+.wake-bar { animation: wake-slide 1.4s ease-in-out infinite; }
+.wake-float { animation: wake-float 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .fade-up, .wake-bar, .wake-float { animation: none; }
+}

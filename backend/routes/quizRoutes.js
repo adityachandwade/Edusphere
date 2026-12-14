@@ -206,7 +206,7 @@ router.get("/:id/results", authMiddleware, requireRole("instructor"), async (req
       return res.status(403).json({ message: "Not your course" });
     }
     const results = await QuizResult.find({ quizId: quiz._id })
-      .populate("studentId", "name email")
+      .populate("studentId", "name username email studentClass")
       .sort({ submittedAt: -1 })
       .lean();
     res.json({ title: quiz.title, questionCount: quiz.questions.length, results });

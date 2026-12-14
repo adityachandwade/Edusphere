@@ -11,6 +11,9 @@ const Assignment = require("../models/Assignment");
 const Submission = require("../models/Submission");
 const Quiz = require("../models/Quiz");
 const QuizResult = require("../models/QuizResult");
+const Material = require("../models/Material");
+const { deleteFile } = require("../utils/storage");
+
 const instructorOnly = (req, res, next) =>
   req.user.role === "instructor"
     ? next()
@@ -103,7 +106,7 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const course = await Course.findById(req.params.id)
-      .populate("instructorId", "name email");
+      .populate("instructorId", "name username email studentClass");
 
     if (!course)
       return res.status(404).json({ success: false, message: "Course not found" });
@@ -164,6 +167,9 @@ router.delete("/:id", verifyToken, instructorOnly, async (req, res) => {
     await Enrollment.deleteMany({ courseId: course._id });
     await QuizResult.deleteMany({ courseId: course._id });
     await Quiz.deleteMany({ courseId: course._id });
+    const mats = await Material.find({ courseId: course._id }).lean();
+    await Promise.all(mats.map((m) => deleteFile(m)));
+    await Material.deleteMany({ courseId: course._id });
 
     res.json({ success: true, message: "Course deleted successfully" });
   } catch (error) {

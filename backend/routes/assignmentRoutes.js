@@ -195,7 +195,7 @@ router.get("/:assignmentId/submissions", authMiddleware, async (req, res) => {
       return res.status(403).json({ message: "Not your course" });
     }
     const subs = await Submission.find({ assignmentId: assignment._id })
-      .populate("studentId", "name email")
+      .populate("studentId", "name username email studentClass")
       .sort({ submittedAt: -1 });
     res.json(subs);
   } catch (err) {

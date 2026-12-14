@@ -14,12 +14,14 @@ import StudentDashboard from "./components/StudentDashboard";
 import InstructorDashboard from "./components/InstructorDashboard";
 import AdminDashboard from "./components/AdminDashboard";
 import Profile from "./components/Profile";
+import ServerWake from "./components/ServerWake";
 
 // Instructor pages
 import ManageCourses from "./pages/ManageCourses";
 import InstructorAssignments from "./pages/InstructorAssignments";
 import EnrolledStudents from "./pages/EnrolledStudents";
 import InstructorQuizzes from "./pages/InstructorQuizzes";
+import InstructorMaterials from "./pages/InstructorMaterials";
 
 // Student pages
 import Courses from "./pages/Courses";
@@ -58,7 +60,8 @@ function App() {
   return (
     <AuthProvider>
       <SettingsProvider>
-      <Router>
+      <ServerWake/>  
+       <Router>
         <Routes>
           {/* Public */}
           <Route path="/" element={<Navigate to="/login" />} />
@@ -92,6 +95,7 @@ function App() {
             <Route path="/instructor/assignments/:courseId" element={guard("instructor", <InstructorAssignments />)} />
             <Route path="/instructor/enrolled-students" element={guard("instructor", <EnrolledStudents />)} />
             <Route path="/instructor/quizzes/:courseId" element={guard("instructor", <InstructorQuizzes />)} />
+            <Route path="/instructor/materials/:courseId" element={guard("instructor", <InstructorMaterials />)} />
 
             {/* Admin */}
             <Route path="/admin-dashboard" element={guard("admin", <AdminDashboard />)} />
@@ -104,7 +108,8 @@ function App() {
 
         <ToastContainer position="top-right" autoClose={2000} />
         
-      </Router>
+       </Router>
+      <ServerWake />
       </SettingsProvider>
     </AuthProvider>
   );

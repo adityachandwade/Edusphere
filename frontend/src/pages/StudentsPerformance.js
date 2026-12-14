@@ -1,10 +1,9 @@
-
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { FiUsers, FiChevronRight } from "react-icons/fi";
-import { PageHeader, SearchBox, Avatar, EmptyState } from "../components/ui";
+import { PageHeader, SearchBox, Avatar, EmptyState, userHandle } from "../components/ui";
 import { chip } from "../components/StudentReport";
 import { API_URL } from "../apiConfig";
 
@@ -36,7 +35,7 @@ function StudentsPerformance() {
 
   const q = query.trim().toLowerCase();
   const rows = students
-    .filter((s) => `${s.name} ${s.email}`.toLowerCase().includes(q))
+    .filter((s) => `${s.name} ${s.username}`.toLowerCase().includes(q))
     .sort((a, b) => {
       if (sort === "lowest") return (a.overallAverage ?? 101) - (b.overallAverage ?? 101);
       if (sort === "overdue") return (b.missing || 0) - (a.missing || 0);
@@ -51,7 +50,7 @@ function StudentsPerformance() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <SearchBox value={query} onChange={setQuery} placeholder="Search name or email..." />
+        <SearchBox value={query} onChange={setQuery} placeholder="Search name or username..." />
         <select value={sort} onChange={(e) => setSort(e.target.value)} className="input !w-auto">
           <option value="name">Sort: name</option>
           <option value="lowest">Sort: lowest average first</option>
@@ -102,7 +101,10 @@ function StudentsPerformance() {
                         <Avatar name={s.name} />
                         <div className="min-w-0">
                           <p className="font-medium text-slate-800">{s.name}</p>
-                          <p className="text-xs text-slate-500 break-all">{s.email}</p>
+                          <p className="text-xs text-slate-500 break-all">
+                            {userHandle(s)}
+                            {s.studentClass ? ` · ${s.studentClass}` : ""}
+                          </p>
                         </div>
                       </div>
                     </td>

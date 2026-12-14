@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import {
   FiArrowLeft, FiPlus, FiX, FiTrash2, FiHelpCircle, FiUsers, FiClipboard, FiImage, FiClock, FiShuffle,
 } from "react-icons/fi";
-import { PageHeader, Avatar, EmptyState } from "../components/ui";
+import { PageHeader, Avatar, EmptyState, userHandle } from "../components/ui";
 import MathText, { QuestionImage } from "../components/MathText";
 import { parseQuizText } from "../utils/quizParser";
 import { API_URL } from "../apiConfig";
@@ -544,7 +544,7 @@ function InstructorQuizzes() {
                               <Avatar name={r.studentId?.name || "?"} />
                               <div className="min-w-0">
                                 <p className="text-sm font-medium text-slate-800 truncate">{r.studentId?.name}</p>
-                                <p className="text-xs text-slate-500 truncate">{r.studentId?.email}</p>
+                                <p className="text-xs text-slate-500 truncate">{userHandle(r.studentId)}</p>
                               </div>
                             </div>
                             <div className="flex items-center gap-3 shrink-0">

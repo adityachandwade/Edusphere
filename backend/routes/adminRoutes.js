@@ -1,67 +1,116 @@
 // routes/adminRoutes.js
-const Course = require("../models/Course");
-const Enrollment = require("../models/Enrollment");
+const crypto = require("crypto");
 const express = require("express");
+const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const router = express.Router();
+
 const User = require("../models/User");
-const authMiddleware = require("../middleware/authMiddleware");
+const Course = require("../models/Course");
+const Enrollment = require("../models/Enrollment");
 const Submission = require("../models/Submission");
-const AdminLog = require("../models/AdminLog");
 const QuizResult = require("../models/QuizResult");
-const crypto = require("crypto");
+const AdminLog = require("../models/AdminLog");
+const authMiddleware = require("../middleware/authMiddleware");
+const { CLASSES, USERNAME_RE, EMAIL_RE, normalizeUsername, duplicateField } = require("../utils/accounts");
+
+router.param("id", (req, res, next, id) =>
+  mongoose.isValidObjectId(id) ? next() : res.status(404).json({ message: "User not found" })
+);
 
 const requireAdmin = (req, res, next) => {
-  if (req.user.role !== "admin") {
-    return res.status(403).json({ message: "Unauthorized" });
-  }
+  if (req.user.role !== "admin") return res.status(403).json({ message: "Unauthorized" });
   next();
 };
+
+const isSuper = async (id) => !!(await User.exists({ _id: id, role: "admin", isSuperAdmin: true }));
 
 const logAdmin = (adminId, action, target) =>
   AdminLog.create({ adminId, action, target }).catch((err) =>
     console.error("Admin log failed:", err.message)
   );
 
+const generateTempPassword = () => {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // no look-alike characters
+  return Array.from(crypto.randomBytes(10), (b) => alphabet[b % alphabet.length]).join("");
+};
+
+const serverError = (res, err) => {
+  console.error(err);
+  res.status(500).json({ message: "Server error" });
+};
+
 // --- GET all users ---
 router.get("/users", authMiddleware, requireAdmin, async (req, res) => {
   try {
-    const users = await User.find().select("-password");
+    const users = await User.find().select("-password").lean();
     res.json(users);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    serverError(res, err);
   }
 });
 
-// --- CREATE new user ---
+// --- CREATE a user ---
 router.post("/users", authMiddleware, requireAdmin, async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const name = String(req.body.name || "").trim();
+    const role = String(req.body.role || "");
+    const password = String(req.body.password || "");
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "Email already exists" });
-    }
-
-    const hashed = await bcrypt.hash(password, 10);
-    const newUser = new User({ name, email, password: hashed, role });
-    await newUser.save(); logAdmin(req.user.id, `Created ${role} account`, newUser.email);
-
-    const { password: _pw, ...safeUser } = newUser.toObject();
-    res.status(201).json(safeUser);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-
-    const { name, email, password, role } = req.body;
     if (!["student", "instructor", "admin"].includes(role)) {
       return res.status(400).json({ message: "Invalid role" });
     }
+    if (role === "admin" && !(await isSuper(req.user.id))) {
+      return res.status(403).json({ message: "Only the super admin can create admins" });
+    }
+    if (name.length < 2 || name.length > 60) {
+      return res.status(400).json({ message: "Enter the person's full name" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+
+    // accounts made by an admin ask the person to choose their own password at first login
+    const doc = { name, role, password: await bcrypt.hash(password, 10), mustChangePassword: true };
+
+    if (role === "admin") {
+      const email = String(req.body.email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) return res.status(400).json({ message: "Admins need a valid email address" });
+      if (await User.exists({ email })) return res.status(400).json({ message: "That email is already in use" });
+      doc.email = email;
+    } else {
+      const username = normalizeUsername(req.body.username);
+      if (!USERNAME_RE.test(username)) {
+        return res.status(400).json({ message: "Username: 3 to 20 letters, numbers, dots or underscores" });
+      }
+      if (await User.exists({ username })) return res.status(400).json({ message: "That username is taken" });
+      doc.username = username;
+
+      if (role === "student") {
+        const sc = String(req.body.studentClass || "");
+        if (sc && !CLASSES.includes(sc)) return res.status(400).json({ message: "Invalid class" });
+        doc.studentClass = sc;
+      }
+    }
+
+    const created = await User.create(doc);
+    logAdmin(req.user.id, `Created ${role} account`, created.username || created.email);
+
+    const { password: _pw, ...safe } = created.toObject();
+    res.status(201).json(safe);
+  } catch (err) {
+    if (err.code === 11000) {
+      const field = duplicateField(err);
+      if (field === "username") return res.status(400).json({ message: "That username is taken" });
+      if (field === "email") return res.status(400).json({ message: "That email is already in use" });
+      console.error("Duplicate key while creating a user:", err.message);
+      return res.status(500).json({ message: "Couldn't create the account. Please try again." });
+    }
+    serverError(res, err);
   }
 });
 
-// --- DELETE user ---
+// --- DELETE a user ---
 router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
   try {
     if (req.params.id === String(req.user.id)) {
@@ -70,8 +119,11 @@ router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    if (user.role === "admin" && (await User.countDocuments({ role: "admin" })) <= 1) {
-      return res.status(400).json({ message: "Can't delete the last admin" });
+    if (user.isSuperAdmin) {
+      return res.status(403).json({ message: "The super admin account can't be deleted" });
+    }
+    if (user.role === "admin" && !(await isSuper(req.user.id))) {
+      return res.status(403).json({ message: "Only the super admin can delete admins" });
     }
     if (user.role === "instructor") {
       const owned = await Course.countDocuments({ instructorId: user._id });
@@ -84,14 +136,44 @@ router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
       await Submission.deleteMany({ studentId: user._id });
       await QuizResult.deleteMany({ studentId: user._id });
     }
-    await user.deleteOne();logAdmin(req.user.id, `Deleted ${user.role} account`, `${user.name} (${user.email})`);
+
+    logAdmin(req.user.id, `Deleted ${user.role} account`, `${user.name} (${user.username || user.email})`);
+    await user.deleteOne();
     res.json({ message: "User deleted" });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    serverError(res, err);
   }
 });
 
+// --- RESET a user's password (shows a temporary one) ---
+router.put("/users/:id/reset-password", authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    if (String(user._id) === String(req.user.id)) {
+      return res.status(400).json({ message: "Use your Profile page to change your own password" });
+    }
+    if (user.isSuperAdmin) {
+      return res.status(403).json({ message: "The super admin's password can only be reset from the server settings" });
+    }
+    if (user.role === "admin" && !(await isSuper(req.user.id))) {
+      return res.status(403).json({ message: "Only the super admin can reset an admin's password" });
+    }
+
+    const tempPassword = generateTempPassword();
+    user.password = await bcrypt.hash(tempPassword, 10);
+    user.mustChangePassword = true;
+    await user.save();
+
+    logAdmin(req.user.id, "Reset the password of", `${user.name} (${user.username || user.email})`);
+    res.json({ tempPassword });
+  } catch (err) {
+    serverError(res, err);
+  }
+});
+
+// --- dashboard stats ---
 router.get("/stats", authMiddleware, requireAdmin, async (req, res) => {
   try {
     const now = new Date();
@@ -106,31 +188,30 @@ router.get("/stats", authMiddleware, requireAdmin, async (req, res) => {
     }
     const start = new Date(Date.UTC(months[0].y, months[0].m - 1, 1));
 
-    const [students, instructors, admins, courses, enrollments, signupRows, topCourses] =
-      await Promise.all([
-        User.countDocuments({ role: "student" }),
-        User.countDocuments({ role: "instructor" }),
-        User.countDocuments({ role: "admin" }),
-        Course.countDocuments(),
-        Enrollment.countDocuments(),
-        User.aggregate([
-          { $match: { createdAt: { $gte: start } } },
-          {
-            $group: {
-              _id: { y: { $year: "$createdAt" }, m: { $month: "$createdAt" } },
-              count: { $sum: 1 },
-            },
+    const [students, instructors, admins, courses, enrollments, signupRows, topCourses] = await Promise.all([
+      User.countDocuments({ role: "student" }),
+      User.countDocuments({ role: "instructor" }),
+      User.countDocuments({ role: "admin" }),
+      Course.countDocuments(),
+      Enrollment.countDocuments(),
+      User.aggregate([
+        { $match: { createdAt: { $gte: start } } },
+        {
+          $group: {
+            _id: { y: { $year: "$createdAt" }, m: { $month: "$createdAt" } },
+            count: { $sum: 1 },
           },
-        ]),
-        Enrollment.aggregate([
-          { $group: { _id: "$courseId", count: { $sum: 1 } } },
-          { $sort: { count: -1 } },
-          { $limit: 5 },
-          { $lookup: { from: "courses", localField: "_id", foreignField: "_id", as: "course" } },
-          { $unwind: "$course" },
-          { $project: { _id: 0, title: "$course.title", count: 1 } },
-        ]),
-      ]);
+        },
+      ]),
+      Enrollment.aggregate([
+        { $group: { _id: "$courseId", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 5 },
+        { $lookup: { from: "courses", localField: "_id", foreignField: "_id", as: "course" } },
+        { $unwind: "$course" },
+        { $project: { _id: 0, title: "$course.title", count: 1 } },
+      ]),
+    ]);
 
     const signups = months.map(({ y, m, label }) => {
       const row = signupRows.find((r) => r._id.y === y && r._id.m === m);
@@ -139,11 +220,11 @@ router.get("/stats", authMiddleware, requireAdmin, async (req, res) => {
 
     res.json({ students, instructors, admins, courses, enrollments, signups, topCourses });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    serverError(res, err);
   }
 });
 
+// --- recent admin activity ---
 router.get("/activity", authMiddleware, requireAdmin, async (req, res) => {
   try {
     const logs = await AdminLog.find()
@@ -153,34 +234,7 @@ router.get("/activity", authMiddleware, requireAdmin, async (req, res) => {
       .lean();
     res.json(logs);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-const generateTempPassword = () => {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // no look-alike characters
-  return Array.from(crypto.randomBytes(10), (b) => alphabet[b % alphabet.length]).join("");
-};
-
-router.put("/users/:id/reset-password", authMiddleware, requireAdmin, async (req, res) => {
-  try {
-    const user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ message: "User not found" });
-    if (String(user._id) === String(req.user.id)) {
-      return res.status(400).json({ message: "Use your Profile page to change your own password" });
-    }
-
-    const tempPassword = generateTempPassword();
-    user.password = await bcrypt.hash(tempPassword, 10);
-    user.mustChangePassword = true;
-    await user.save();
-
-    logAdmin(req.user.id, "Reset the password of", `${user.name} (${user.email})`);
-    res.json({ tempPassword });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    serverError(res, err);
   }
 });
 

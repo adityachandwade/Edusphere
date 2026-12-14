@@ -104,6 +104,7 @@ export default function AppShell() {
     logout();
     localStorage.removeItem("userRole");
     localStorage.removeItem("mustChangePassword");
+    localStorage.removeItem("isSuperAdmin");
     toast.success("Logged out successfully!");
     navigate("/login");
   };
