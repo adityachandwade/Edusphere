@@ -69,7 +69,7 @@ function StudentDashboard() {
         text="Pick up where you left off: browse courses, hand in assignments and check your grades."
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <StatCard label="Enrolled courses" value={stats.courses} icon={FiLayers} tone="indigo" loading={loading} />
         <StatCard label="Assignments" value={stats.assignments} icon={FiFileText} tone="green" loading={loading} />
         <StatCard label="Still to do" value={stats.todo} icon={FiClock} tone="amber" loading={loading} />
@@ -130,7 +130,7 @@ function StudentDashboard() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <DashboardCard title="Browse courses" description="Find new courses and enroll." route="/courses" icon={FiBookOpen} />
         <DashboardCard title="My enrollments" description="Open the courses you've joined." route="/my-enrollments" icon={FiLayers} count={stats.courses} />
         <DashboardCard title="Assignments" description="Deadlines, submissions and grades." route="/assignments" icon={FiFileText} count={stats.assignments} />

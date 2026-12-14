@@ -173,7 +173,7 @@ function ManageUsers() {
       ) : (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="table-cards min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">User</th>
@@ -185,23 +185,23 @@ function ManageUsers() {
               <tbody className="divide-y divide-slate-100">
                 {visible.map((u) => (
                   <tr key={u._id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3">
+                    <td className="cell-primary px-5 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={u.name} />
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-medium text-slate-800">{u.name}</p>
-                          <p className="text-xs text-slate-500">{u.email}</p>
+                          <p className="text-xs text-slate-500 break-all">{u.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3"><RoleBadge role={u.role} /></td>
-                    <td className="px-5 py-3 text-slate-500">
+                    <td data-label="Role" className="px-5 py-3"><RoleBadge role={u.role} /></td>
+                    <td data-label="Joined" className="px-5 py-3 text-slate-500">
                       {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}
                     </td>
                     <td className="px-5 py-3 text-right whitespace-nowrap">
                       <button
                         onClick={() => handleReset(u)}
-                        className="inline-grid place-items-center w-9 h-9 rounded-xl text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                        className="inline-grid place-items-center w-11 h-11 sm:w-9 sm:h-9 rounded-xl text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
                         aria-label={`Reset password for ${u.name}`}
                         title="Reset password"
                       >
@@ -209,7 +209,7 @@ function ManageUsers() {
                       </button>
                       <button
                         onClick={() => handleDelete(u)}
-                        className="inline-grid place-items-center w-9 h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                        className="inline-grid place-items-center w-11 h-11 sm:w-9 sm:h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
                         aria-label={`Delete ${u.name}`}
                         title="Delete user"
                       >
@@ -217,8 +217,8 @@ function ManageUsers() {
                       </button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
+               ))}
+             </tbody>
             </table>
           </div>
         </div>

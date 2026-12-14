@@ -1,3 +1,4 @@
+
 import React from "react";
 import { FiAward, FiHelpCircle, FiTarget, FiAlertCircle, FiTrendingUp } from "react-icons/fi";
 import {
@@ -55,17 +56,21 @@ export default function StudentReport({ data, emptyTitle, emptyText, emptyAction
                 Grades and quiz scores will appear here once there are some.
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="name" tickLine={false} axisLine={false} tick={axisTick} />
-                  <YAxis domain={[0, 100]} tickLine={false} axisLine={false} tick={axisTick} />
-                  <Tooltip cursor={{ fill: "#f1f5f9" }} />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="Assignments" fill="#6366f1" radius={[6, 6, 0, 0]} maxBarSize={32} />
-                  <Bar dataKey="Quizzes" fill="#0ea5e9" radius={[6, 6, 0, 0]} maxBarSize={32} />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="overflow-x-auto -mx-2 px-2">
+                <div style={{ minWidth: Math.max(300, chartData.length * 96) }}>
+                  <ResponsiveContainer width="100%" height={240}>
+                    <BarChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <XAxis dataKey="name" tickLine={false} axisLine={false} tick={axisTick} />
+                      <YAxis domain={[0, 100]} tickLine={false} axisLine={false} tick={axisTick} />
+                      <Tooltip cursor={{ fill: "#f1f5f9" }} />
+                      <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+                      <Bar dataKey="Assignments" fill="#6366f1" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                      <Bar dataKey="Quizzes" fill="#0ea5e9" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
             )}
           </div>
         </div>

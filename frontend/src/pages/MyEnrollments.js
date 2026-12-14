@@ -45,7 +45,11 @@ function MyEnrollments() {
 
   return (
     <>
-      <PageHeader title="My enrollments" subtitle="Courses you've joined." />
+      <PageHeader 
+        title="My enrollments"
+        subtitle="Courses you've joined."
+        action={<Link to="/courses" className="btn-secondary">Find more courses</Link>}
+      />
 
       {loading ? (
         <CardSkeleton count={3} />

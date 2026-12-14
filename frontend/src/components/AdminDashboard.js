@@ -77,7 +77,7 @@ function AdminDashboard() {
     <div className="space-y-6">
       <WelcomeBanner name={`${userName || "Admin"} 🛡️`} text="Overview of everything happening on EduSphere." />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <StatCard label="Students" value={stats.students} icon={FiUsers} tone="indigo" loading={loading} />
         <StatCard label="Instructors" value={stats.instructors} icon={FiUserCheck} tone="amber" loading={loading} />
         <StatCard label="Admins" value={stats.admins} icon={FiShield} tone="rose" loading={loading} />

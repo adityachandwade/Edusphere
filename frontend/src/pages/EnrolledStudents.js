@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -73,7 +74,7 @@ function EnrolledStudents() {
       ) : (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="table-cards min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Student</th>
@@ -85,25 +86,25 @@ function EnrolledStudents() {
               <tbody className="divide-y divide-slate-100">
                 {visible.map((e) => (
                   <tr key={e._id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3">
+                    <td className="cell-primary px-5 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={e.studentId?.name || "?"} />
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-medium text-slate-800">{e.studentId?.name}</p>
-                          <p className="text-xs text-slate-500">{e.studentId?.email}</p>
+                          <p className="text-xs text-slate-500 break-all">{e.studentId?.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3">
+                    <td data-label="Course" className="px-5 py-3">
                       <span className="badge bg-indigo-50 text-indigo-700">{e.courseId?.title}</span>
                     </td>
-                    <td className="px-5 py-3 text-slate-500">
+                    <td data-label="Enrolled" className="px-5 py-3 text-slate-500">
                       {new Date(e.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-5 py-3 text-right">
                       <button
                         onClick={() => handleRemove(e)}
-                        className="inline-grid place-items-center w-9 h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                        className="inline-grid place-items-center w-11 h-11 sm:w-9 sm:h-9 rounded-xl text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
                         aria-label="Remove student"
                       >
                         <FiTrash2 size={16} />

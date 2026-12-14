@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -77,7 +78,7 @@ function StudentsPerformance() {
       ) : (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="table-cards min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Student</th>
@@ -94,29 +95,29 @@ function StudentsPerformance() {
                   <tr
                     key={s._id}
                     onClick={() => navigate(`${base}/students/${s._id}`)}
-                    className="cursor-pointer hover:bg-slate-50/70"
+                    className="cursor-pointer hover:bg-slate-50/70 active:bg-slate-100"
                   >
-                    <td className="px-5 py-3">
+                    <td className="cell-primary px-5 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={s.name} />
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-medium text-slate-800">{s.name}</p>
-                          <p className="text-xs text-slate-500">{s.email}</p>
+                          <p className="text-xs text-slate-500 break-all">{s.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3 text-slate-600">{s.courses ?? 0}</td>
-                    <td className="px-5 py-3">
+                    <td data-label="Courses" className="px-5 py-3 text-slate-600">{s.courses ?? 0}</td>
+                    <td data-label="Assignments" className="px-5 py-3">
                       <span className={`badge ${chip(s.overallAverage)}`}>
                         {s.overallAverage != null ? `${s.overallAverage}%` : "—"}
                       </span>
                     </td>
-                    <td className="px-5 py-3">
+                    <td data-label="Quizzes" className="px-5 py-3">
                       <span className={`badge ${chip(s.quizAverage)}`}>
                         {s.quizAverage != null ? `${s.quizAverage}%` : "—"}
                       </span>
                     </td>
-                    <td className="px-5 py-3">
+                    <td data-label="Completion" className="px-5 py-3">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-24 rounded-full bg-slate-100 overflow-hidden">
                           <div className="h-full bg-indigo-500" style={{ width: `${s.completion || 0}%` }} />
@@ -124,14 +125,14 @@ function StudentsPerformance() {
                         <span className="text-xs text-slate-500">{s.completion || 0}%</span>
                       </div>
                     </td>
-                    <td className="px-5 py-3">
+                    <td data-label="Overdue" className="px-5 py-3">
                       {s.missing > 0 ? (
                         <span className="badge bg-rose-50 text-rose-700">{s.missing} overdue</span>
                       ) : (
                         <span className="text-slate-300">—</span>
                       )}
                     </td>
-                    <td className="px-5 py-3 text-slate-300">
+                    <td className="px-5 py-3 text-slate-300 hidden md:table-cell">
                       <FiChevronRight size={18} />
                     </td>
                   </tr>

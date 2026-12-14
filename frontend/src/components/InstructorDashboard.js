@@ -38,7 +38,7 @@ function InstructorDashboard() {
         text="Create courses, set assignments and grade your students' work."
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <StatCard label="My courses" value={stats.courses} icon={FiBookOpen} tone="indigo" loading={loading} />
         <StatCard label="Students" value={stats.students} icon={FiUsers} tone="amber" loading={loading} />
       </div>

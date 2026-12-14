@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { FiArrowLeft, FiCheckCircle, FiXCircle, FiClock } from "react-icons/fi";
+import { FiArrowLeft, FiCheckCircle, FiXCircle, FiClock, FiX, FiGrid } from "react-icons/fi";
 import MathText, { QuestionImage } from "../components/MathText";
 import { API_URL } from "../apiConfig";
 
@@ -53,7 +53,7 @@ const back = (
     onClick={(e) => {
       if (window.__quizInProgress && !window.confirm(LEAVE_MESSAGE)) e.preventDefault();
     }}
-    className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 mb-4"
+    className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-slate-500 hover:text-slate-800"
   >
     <FiArrowLeft size={16} /> All quizzes
   </Link>
@@ -71,6 +71,7 @@ function TakeQuiz() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(null);
+  const [mapOpen, setMapOpen] = useState(false);
 
   const answersRef = useRef([]);
   const submittedRef = useRef(false);
@@ -146,6 +147,7 @@ function TakeQuiz() {
       if (submittedRef.current) return;
       submittedRef.current = true;
       setSubmitting(true);
+      setMapOpen(false);
       try {
         const res = await axios.post(
           `${API_URL}/api/quizzes/${id}/submit`,
@@ -202,6 +204,19 @@ function TakeQuiz() {
     if (window.confirm(message)) doSubmit(false);
   };
 
+  const jumpTo = (pos) => {
+    setMapOpen(false);
+    setTimeout(
+      () => document.getElementById(`q-${pos}`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      60
+    );
+  };
+
+  const jumpToUnanswered = () => {
+    const pos = layout.qOrder.findIndex((qi) => answers[qi] === null);
+    if (pos >= 0) jumpTo(pos);
+  };
+
   if (loading) {
     return (
       <div className="animate-pulse space-y-4">
@@ -216,7 +231,7 @@ function TakeQuiz() {
     return (
       <>
         {back}
-        <div className="card p-10 text-center text-slate-500">{error}</div>
+        <div className="card p-10 text-center text-slate-500 mt-2">{error}</div>
       </>
     );
   }
@@ -236,7 +251,7 @@ function TakeQuiz() {
     return (
       <>
         {back}
-        <div className="card p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
+        <div className="card p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6 mt-2">
           <Ring pct={pct} />
           <div className="text-center sm:text-left">
             <p className="text-sm text-slate-500">{quiz.course?.title}</p>
@@ -253,7 +268,7 @@ function TakeQuiz() {
           {review.map((q, qi) => {
             const unanswered = q.selected === null;
             return (
-              <div key={qi} className="card p-5">
+              <div key={qi} className="card p-4 sm:p-5">
                 <p className="font-medium text-slate-800">
                   <span className="text-slate-400 mr-2">{qi + 1}.</span>
                   <MathText text={q.questionText} />
@@ -269,9 +284,9 @@ function TakeQuiz() {
                       ? "border-rose-300 bg-rose-50 text-rose-800"
                       : "border-slate-200 text-slate-600";
                     return (
-                      <li key={oi} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${tone}`}>
+                      <li key={oi} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-base sm:text-sm ${tone}`}>
                         <MathText text={opt} />
-                        {isCorrect ? <FiCheckCircle size={16} /> : isSelected ? <FiXCircle size={16} /> : null}
+                        {isCorrect ? <FiCheckCircle size={18} className="shrink-0" /> : isSelected ? <FiXCircle size={18} className="shrink-0" /> : null}
                       </li>
                     );
                   })}
@@ -294,22 +309,23 @@ function TakeQuiz() {
   // ---------- Taking the quiz ----------
   const total = quiz.questions.length;
   const answered = answers.filter((a) => a !== null).length;
+  const unansweredCount = total - answered;
   const lowTime = secondsLeft !== null && secondsLeft <= 60;
 
   return (
     <>
       {back}
-      <div className="mb-4">
+      <div className="mb-3">
         <p className="text-sm text-slate-500">{quiz.course?.title}</p>
-        <h2 className="text-2xl font-bold text-slate-800">{quiz.title}</h2>
+        <h2 className="text-xl sm:text-2xl font-bold text-slate-800">{quiz.title}</h2>
       </div>
 
-      <div className="sticky top-16 z-10 -mx-1 px-1 py-2 bg-slate-50/90 backdrop-blur">
-        <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+      <div className="sticky top-16 z-20 -mx-4 px-4 sm:-mx-1 sm:px-1 py-2 bg-slate-50/95 backdrop-blur">
+        <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
           <span>{answered} of {total} answered</span>
           {secondsLeft !== null && (
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${
                 lowTime ? "bg-rose-100 text-rose-700 animate-pulse" : "bg-sky-50 text-sky-700"
               }`}
             >
@@ -326,25 +342,25 @@ function TakeQuiz() {
         {layout.qOrder.map((qi, pos) => {
           const q = quiz.questions[qi];
           return (
-            <div key={qi} className="card p-5">
-              <p className="font-medium text-slate-800">
+            <div key={qi} id={`q-${pos}`} className="card p-4 sm:p-5 scroll-mt-44">
+              <p className="font-medium text-slate-800 text-base">
                 <span className="text-slate-400 mr-2">{pos + 1}.</span>
                 <MathText text={q.questionText} />
               </p>
               <QuestionImage url={q.imageUrl} />
-              <div className="mt-3 space-y-2">
+              <div className="mt-3 space-y-2.5">
                 {layout.oOrder[qi].map((oi, opos) => (
                   <button
                     type="button"
                     key={oi}
                     onClick={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
-                    className={`w-full flex items-start gap-3 text-left rounded-xl border px-4 py-3 text-sm transition-colors ${
+                    className={`w-full min-h-[52px] flex items-start gap-3 text-left rounded-xl border px-4 py-3 text-base sm:text-sm transition-colors ${
                       answers[qi] === oi
                         ? "border-indigo-600 bg-indigo-50 text-indigo-800 ring-1 ring-indigo-600"
-                        : "border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                        : "border-slate-200 text-slate-700 active:bg-slate-100 hover:border-slate-300 hover:bg-slate-50"
                     }`}
                   >
-                    <span className="font-semibold text-slate-400">{String.fromCharCode(65 + opos)}.</span>
+                    <span className="font-semibold text-slate-400 shrink-0">{String.fromCharCode(65 + opos)}.</span>
                     <MathText text={q.options[oi]} />
                   </button>
                 ))}
@@ -354,14 +370,61 @@ function TakeQuiz() {
         })}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button onClick={handleManualSubmit} disabled={submitting} className="btn-primary">
-          {submitting ? "Submitting..." : "Submit quiz"}
-        </button>
-        {answered < total && (
-          <p className="text-sm text-slate-500">{total - answered} question{total - answered === 1 ? "" : "s"} still unanswered.</p>
-        )}
+      <div className="h-20" />
+
+      {/* Fixed bottom bar */}
+      <div className="fixed bottom-0 inset-x-0 lg:left-64 z-30 border-t border-slate-200 bg-white/95 backdrop-blur px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-3xl flex gap-2">
+          <button onClick={() => setMapOpen(true)} className="btn-secondary flex-1">
+            <FiGrid size={16} /> Questions · {answered}/{total}
+          </button>
+          <button onClick={handleManualSubmit} disabled={submitting} className="btn-primary flex-1">
+            {submitting ? "Submitting..." : "Submit"}
+          </button>
+        </div>
       </div>
+
+      {/* Question map */}
+      {mapOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" onClick={() => setMapOpen(false)}>
+          <div
+            className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-h-[80vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-slate-800">Questions</h3>
+              <button onClick={() => setMapOpen(false)} className="grid place-items-center w-10 h-10 -mr-2 text-slate-500" aria-label="Close">
+                <FiX size={20} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-5 sm:grid-cols-6 gap-2">
+              {layout.qOrder.map((qi, pos) => (
+                <button
+                  key={qi}
+                  onClick={() => jumpTo(pos)}
+                  className={`h-12 rounded-xl text-sm font-semibold ${
+                    answers[qi] !== null ? "bg-indigo-600 text-white" : "border border-slate-300 text-slate-600"
+                  }`}
+                >
+                  {pos + 1}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 flex items-center gap-4 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-indigo-600" /> Answered</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded border border-slate-300" /> Not answered</span>
+            </div>
+
+            {unansweredCount > 0 && (
+              <button onClick={jumpToUnanswered} className="btn-secondary w-full mt-4">
+                Go to first unanswered ({unansweredCount} left)
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }

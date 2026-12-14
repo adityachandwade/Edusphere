@@ -68,6 +68,9 @@ function Login() {
             placeholder="you@example.com"
             className="input"
             autoComplete="email"
+            
+            autoCapitalize="none" 
+            autoCorrect="off"
             required
           />
         </div>

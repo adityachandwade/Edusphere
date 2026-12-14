@@ -44,7 +44,7 @@ function DashboardCard({
         {count !== undefined && <span className="badge bg-indigo-50 text-indigo-700">{count}</span>}
       </div>
 
-      {description && <p className="text-sm text-slate-500 mt-3 line-clamp-3">{description}</p>}
+      {description && <p className="hidden sm:block text-sm text-slate-500 mt-3 line-clamp-3">{description}</p>}
 
       {videoUrl && (
         <video controls className="mt-3 w-full rounded-xl">

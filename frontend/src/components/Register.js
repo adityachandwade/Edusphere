@@ -53,7 +53,7 @@ function Register() {
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
-            <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="you@example.com" className="input" autoComplete="email" required />
+            <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="you@example.com" className="input" autoComplete="email" autoCapitalize="none" autoCorrect="off"required />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>

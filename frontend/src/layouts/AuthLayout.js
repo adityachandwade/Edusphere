@@ -48,7 +48,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
           </ul>
         </div>
         <p className="text-sm text-indigo-200">
-          © {new Date().getFullYear()} {name}: © {new Date().getFullYear()} {name} · Developed by{" "}
+          © {new Date().getFullYear()} {name} . Developed by{" "}
           <DevLink className="font-semibold text-white hover:underline" />
         </p>
       </div>

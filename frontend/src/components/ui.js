@@ -22,16 +22,16 @@ const TONES = {
 
 export function StatCard({ label, value, icon: Icon, tone = "indigo", loading }) {
   return (
-    <div className="card p-5 flex items-center gap-4">
-      <span className={`grid place-items-center w-12 h-12 rounded-xl ${TONES[tone]}`}>
-        {Icon && <Icon size={22} />}
+    <div className="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0">
+      <span className={`grid place-items-center w-10 h-10 sm:w-12 sm:h-12 rounded-xl shrink-0 ${TONES[tone]}`}>
+        {Icon && <Icon size={20} />}
       </span>
-      <div>
-        <p className="text-sm text-slate-500">{label}</p>
+      <div className="min-w-0">
+        <p className="text-xs sm:text-sm text-slate-500 leading-tight">{label}</p>
         {loading ? (
-          <div className="h-7 w-12 mt-1 rounded bg-slate-200 animate-pulse" />
+          <div className="h-6 w-10 mt-1 rounded bg-slate-200 animate-pulse" />
         ) : (
-          <p className="text-2xl font-bold text-slate-800">{value}</p>
+          <p className="text-xl sm:text-2xl font-bold text-slate-800">{value}</p>
         )}
       </div>
     </div>

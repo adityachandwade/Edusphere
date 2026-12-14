@@ -343,6 +343,7 @@ function InstructorAssignments() {
                               <div className="mt-3 grid grid-cols-1 sm:grid-cols-[110px_1fr_auto] gap-2">
                                 <input
                                   type="number"
+                                  inputMode="numeric"
                                   min="0"
                                   max="100"
                                   placeholder="Grade /100"
