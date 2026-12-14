@@ -21,9 +21,7 @@ export default function CourseCard({ course, footer, to }) {
       }}
       role={to ? "link" : undefined}
       tabIndex={to ? 0 : undefined}
-      className={`card overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md ${
-        to ? "cursor-pointer hover:-translate-y-0.5 active:scale-[0.99]" : ""
-      }`}
+      className={`${to ? "card-press" : "card"} overflow-hidden flex flex-col`}
     >
       <CourseCover title={course.title} className="h-36" />
 

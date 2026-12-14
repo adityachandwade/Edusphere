@@ -3,11 +3,12 @@ import { NavLink, Outlet, Navigate, Link, useLocation, useNavigate } from "react
 import { toast } from "react-toastify";
 import {
   FiGrid, FiHome, FiBookOpen, FiLayers, FiFileText, FiHelpCircle, FiTrendingUp, FiUsers, FiBriefcase,
-  FiSettings, FiUser, FiLogOut, FiMenu, FiX, FiTool, FiAlertTriangle, FiKey, FiInfo,
+  FiSettings, FiLogOut, FiMenu, FiX, FiTool, FiAlertTriangle, FiKey, FiInfo,
 } from "react-icons/fi";
 import { AuthContext } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { Avatar } from "../components/ui";
 
 const NAV = {
   student: [
@@ -33,8 +34,8 @@ const NAV = {
   ],
 };
 
-// the most-used screens, shown as tabs at the bottom of a phone
-const BOTTOM = {
+// the most-used screens, shown in the dock at the bottom of a phone
+const DOCK = {
   student: [
     { to: "/student-dashboard", label: "Home", icon: FiHome },
     { to: "/my-enrollments", label: "Courses", icon: FiLayers },
@@ -59,13 +60,6 @@ const BOTTOM = {
 const LEAVE_MESSAGE =
   "You're in the middle of a quiz. Your answers are saved on this device, but the timer keeps running. Leave anyway?";
 
-const linkClass = ({ isActive }) =>
-  `flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-xl text-sm font-medium transition-colors ${
-    isActive
-      ? "bg-indigo-50 text-indigo-700"
-      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-  }`;
-
 export default function AppShell() {
   const { token, userName, logout } = useContext(AuthContext);
   const { settings, refreshSettings } = useSettings();
@@ -74,9 +68,10 @@ export default function AppShell() {
   const [open, setOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
-  // close the menu after navigating, and stop the page scrolling behind it
+  // close the menu after navigating, return to the top, and stop the page scrolling behind the menu
   useEffect(() => {
     setOpen(false);
+    window.scrollTo(0, 0);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -100,7 +95,6 @@ export default function AppShell() {
   };
 
   const handleLogout = () => {
-    
     logout();
     localStorage.removeItem("userRole");
     localStorage.removeItem("mustChangePassword");
@@ -112,12 +106,12 @@ export default function AppShell() {
   // Everyone except admins sees this while maintenance mode is on
   if (settings.maintenanceMode && role !== "admin") {
     return (
-      <div className="min-h-screen grid place-items-center bg-slate-50 p-6">
+      <div className="min-h-screen grid place-items-center bg-[#f5f6fb] p-6">
         <div className="card max-w-md w-full p-8 text-center">
-          <span className="mx-auto grid place-items-center w-14 h-14 rounded-2xl bg-amber-50 text-amber-600">
-            <FiTool size={26} />
+          <span className="mx-auto grid place-items-center w-16 h-16 rounded-3xl bg-amber-50 text-amber-600">
+            <FiTool size={28} />
           </span>
-          <h1 className="mt-4 text-2xl font-bold text-slate-800">We'll be right back</h1>
+          <h1 className="mt-4 text-2xl font-bold text-slate-900">We'll be right back</h1>
           <p className="mt-2 text-slate-500">
             {settings.maintenanceMessage || "The site is temporarily unavailable."}
           </p>
@@ -131,32 +125,33 @@ export default function AppShell() {
   }
 
   const links = NAV[role] || [];
-  const bottomLinks = BOTTOM[role] || [];
-  const initial = (userName || "U").charAt(0).toUpperCase();
+  const dockLinks = DOCK[role] || [];
   const centre = settings.centreName || "EduSphere";
+  const roleLabel = localStorage.getItem("isSuperAdmin") === "1" ? "Super admin" : role;
   const mustChange =
     localStorage.getItem("mustChangePassword") === "1" && location.pathname !== "/profile";
   // the quiz page has its own bottom bar
-  const hideBottomNav = /^\/quizzes\/[^/]+$/.test(location.pathname);
+  const hideDock = /^\/quizzes\/[^/]+$/.test(location.pathname);
+  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <div className="min-h-screen bg-slate-50 lg:flex">
+    <div className="min-h-screen bg-[#f5f6fb] lg:flex">
       {open && (
-        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />
+        <div className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] lg:hidden" onClick={() => setOpen(false)} />
       )}
 
       {/* Sidebar (a slide-out menu on phones) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 lg:static lg:w-64 lg:max-w-none lg:z-auto lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200/70 flex flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-[17rem] lg:max-w-none lg:z-auto lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="h-16 flex items-center justify-between px-5 border-b border-slate-100">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="grid place-items-center w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold shrink-0">
+        <div className="h-16 flex items-center justify-between px-5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="grid place-items-center w-10 h-10 rounded-2xl bg-indigo-600 text-white font-display font-bold shadow-[0_8px_16px_-8px_rgba(79,70,229,0.8)] shrink-0">
               {centre.charAt(0).toUpperCase()}
             </span>
-            <span className="text-lg font-bold text-slate-800 truncate">{centre}</span>
+            <span className="font-display text-lg font-bold text-slate-900 truncate">{centre}</span>
           </div>
           <button
             className="lg:hidden grid place-items-center w-11 h-11 -mr-2 text-slate-500"
@@ -167,33 +162,61 @@ export default function AppShell() {
           </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
           {links.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className={linkClass} onClick={confirmLeave}>
-              <Icon size={18} />
-              {label}
+            <NavLink
+              key={to}
+              to={to}
+              onClick={confirmLeave}
+              className={({ isActive }) =>
+                `group flex items-center gap-3 rounded-2xl px-2.5 py-2.5 text-sm font-medium transition-all ${
+                  isActive ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={`grid place-items-center w-9 h-9 rounded-xl transition-colors ${
+                      isActive
+                        ? "bg-indigo-600 text-white shadow-[0_6px_14px_-6px_rgba(79,70,229,0.7)]"
+                        : "bg-slate-100 text-slate-500 group-hover:bg-white"
+                    }`}
+                  >
+                    <Icon size={18} />
+                  </span>
+                  <span className="truncate">{label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        <div className="p-3 border-t border-slate-100 space-y-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-          <NavLink to="/profile" className={linkClass} onClick={confirmLeave}>
-            <FiUser size={18} />
-            Profile
-          </NavLink>
+        <div className="p-3 border-t border-slate-100 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <Link
+            to="/profile"
+            onClick={confirmLeave}
+            className="flex items-center gap-3 rounded-2xl p-2 hover:bg-slate-50 transition-colors"
+          >
+            <Avatar name={userName || "U"} className="w-10 h-10" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-slate-800 truncate">{userName || "User"}</span>
+              <span className="block text-xs text-slate-500 capitalize">{roleLabel}</span>
+            </span>
+          </Link>
           <button
             onClick={() => setConfirmLogout(true)}
-            className="w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+            className="mt-1 w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-2xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
           >
             <FiLogOut size={18} />
-            Logout
+            Log out
           </button>
         </div>
       </aside>
 
       {/* Main area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur border-b border-slate-200 flex items-center justify-between px-3 sm:px-6 pt-[env(safe-area-inset-top)] box-content">
+        <header className="sticky top-0 z-30 h-16 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 flex items-center justify-between px-3 sm:px-6 pt-[env(safe-area-inset-top)] box-content">
           <div className="flex items-center gap-1 lg:hidden min-w-0">
             <button
               className="grid place-items-center w-11 h-11 text-slate-600"
@@ -202,24 +225,22 @@ export default function AppShell() {
             >
               <FiMenu size={22} />
             </button>
-            <span className="font-bold text-slate-800 truncate">{centre}</span>
+            <span className="font-display font-bold text-slate-900 truncate">{centre}</span>
           </div>
-          <p className="hidden lg:block text-sm text-slate-500 capitalize">{role} portal</p>
+          <p className="hidden lg:block text-sm text-slate-500">{today}</p>
 
-          <div className="flex items-center gap-3 ml-auto">
-            <div className="text-right leading-tight hidden sm:block">
-              <p className="text-sm font-semibold text-slate-800">{userName || "User"}</p>
-              <p className="text-xs text-slate-500 capitalize">{role}</p>
-            </div>
-            <Link
-              to="/profile"
-              onClick={confirmLeave}
-              className="grid place-items-center w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-semibold"
-              aria-label="Your profile"
-            >
-              {initial}
-            </Link>
-          </div>
+          <Link
+            to="/profile"
+            onClick={confirmLeave}
+            className="ml-auto flex items-center gap-3"
+            aria-label="Your profile"
+          >
+            <span className="hidden sm:block text-right leading-tight">
+              <span className="block text-sm font-semibold text-slate-800">{userName || "User"}</span>
+              <span className="block text-xs text-slate-500 capitalize">{roleLabel}</span>
+            </span>
+            <Avatar name={userName || "U"} className="w-10 h-10" />
+          </Link>
         </header>
 
         {/* Banners */}
@@ -231,7 +252,7 @@ export default function AppShell() {
           </div>
         )}
         {settings.announcementEnabled && settings.announcementText && (
-          <div className="flex items-start justify-center gap-2 bg-indigo-600 px-4 py-2 text-sm text-white">
+          <div className="flex items-start justify-center gap-2 bg-indigo-600 px-4 py-2.5 text-sm text-white">
             <FiInfo size={16} className="shrink-0 mt-0.5" />
             <span>{settings.announcementText}</span>
           </div>
@@ -246,33 +267,39 @@ export default function AppShell() {
           </Link>
         )}
 
-        <main className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">
-          <Outlet />
+        <main
+          className={`flex-1 w-full max-w-6xl mx-auto px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8 lg:pb-10 ${
+            hideDock ? "pb-28" : "pb-32"
+          }`}
+        >
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
 
-      {/* Bottom tab bar (phones only) */}
-      {!hideBottomNav && bottomLinks.length > 0 && (
-        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
-          <ul className="grid" style={{ gridTemplateColumns: `repeat(${bottomLinks.length}, minmax(0, 1fr))` }}>
-            {bottomLinks.map(({ to, label, icon: Icon }) => (
+      {/* Floating dock (phones only) */}
+      {!hideDock && dockLinks.length > 0 && (
+        <nav
+          className="lg:hidden fixed inset-x-3 z-30 rounded-[28px] bg-white/90 backdrop-blur-xl border border-slate-200/70 shadow-dock"
+          style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
+        >
+          <ul className="grid gap-1 p-1.5" style={{ gridTemplateColumns: `repeat(${dockLinks.length}, minmax(0, 1fr))` }}>
+            {dockLinks.map(({ to, label, icon: Icon }) => (
               <li key={to}>
                 <NavLink
                   to={to}
                   onClick={confirmLeave}
                   className={({ isActive }) =>
-                    `relative flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] font-medium transition-colors ${
-                      isActive ? "text-indigo-600" : "text-slate-500 active:text-slate-800"
+                    `flex flex-col items-center justify-center gap-0.5 min-h-[56px] rounded-[20px] text-[11px] font-semibold transition-all active:scale-95 ${
+                      isActive
+                        ? "bg-indigo-600 text-white shadow-[0_10px_20px_-10px_rgba(79,70,229,0.9)]"
+                        : "text-slate-500"
                     }`
                   }
                 >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-indigo-600" />}
-                      <Icon size={22} />
-                      {label}
-                    </>
-                  )}
+                  <Icon size={20} />
+                  {label}
                 </NavLink>
               </li>
             ))}

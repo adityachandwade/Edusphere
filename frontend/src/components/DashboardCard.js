@@ -1,68 +1,37 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { TONES } from "./ui";
 
-import { assetUrl } from "../apiConfig";
-
-function DashboardCard({
-  title,
-  description,
-  route,
-  count,
-  icon: Icon,
-  thumbnail,
-  videoUrl,
-  resourceLink,
-  filePath,
-}) {
+function DashboardCard({ title, description, route, count, icon: Icon, tone = "indigo" }) {
   const navigate = useNavigate();
-
-  const handleClick = (e) => {
-    if (["BUTTON", "A", "VIDEO"].includes(e.target.tagName)) return;
-    if (route) navigate(route);
-  };
 
   return (
     <div
-      onClick={handleClick}
-      className={`card p-5 flex flex-col transition-all duration-200 ${
-        route ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5 hover:border-indigo-200 active:scale-[0.98]" : ""
-      }`}
+      onClick={() => route && navigate(route)}
+      onKeyDown={(e) => {
+        if (route && e.key === "Enter") navigate(route);
+      }}
+      role={route ? "link" : undefined}
+      tabIndex={route ? 0 : undefined}
+      className={`${route ? "card-press" : "card"} p-4 sm:p-5 min-w-0 flex flex-col gap-3`}
     >
-      {thumbnail && (
-        <img src={thumbnail} alt={title} className="w-full h-32 object-cover rounded-xl mb-4" />
-      )}
-
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {Icon && (
-            <span className="grid place-items-center w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600">
-              <Icon size={20} />
-            </span>
-          )}
-          <h3 className="text-base font-semibold text-slate-800">{title}</h3>
-        </div>
-        {count !== undefined && <span className="badge bg-indigo-50 text-indigo-700">{count}</span>}
+      <div className="flex items-start justify-between gap-2">
+        {Icon && (
+          <span className={`grid place-items-center w-11 h-11 rounded-2xl shrink-0 ${TONES[tone]}`}>
+            <Icon size={22} />
+          </span>
+        )}
+        {count !== undefined && (
+          <span className="badge bg-slate-100 text-slate-600 shrink-0">{count}</span>
+        )}
       </div>
 
-      {description && <p className="hidden sm:block text-sm text-slate-500 mt-3 line-clamp-3">{description}</p>}
-
-      {videoUrl && (
-        <video controls className="mt-3 w-full rounded-xl">
-          <source src={videoUrl} type="video/mp4" />
-        </video>
-      )}
-      {resourceLink && (
-        <a href={resourceLink} target="_blank" rel="noopener noreferrer" className="mt-2 text-sm text-indigo-600 hover:underline">
-          View resource
-        </a>
-      )}
-      {filePath && (
-        <a href={assetUrl(filePath)} target="_blank" rel="noopener noreferrer" className="mt-2 text-sm text-emerald-600 hover:underline">
-          Download file
-        </a>
-      )}
-
-      
+      <div className="min-w-0">
+        <h3 className="text-[15px] sm:text-base font-bold text-slate-900 leading-snug break-words">{title}</h3>
+        {description && (
+          <p className="hidden sm:block text-sm text-slate-500 mt-1 line-clamp-2">{description}</p>
+        )}
+      </div>
     </div>
   );
 }

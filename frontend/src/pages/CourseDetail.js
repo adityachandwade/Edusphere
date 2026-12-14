@@ -7,21 +7,21 @@ import CourseCover from "../components/CourseCover";
 import CourseMaterials from "../components/CourseMaterials";
 import { API_URL, assetUrl } from "../apiConfig";
 
-const isYouTubeUrl = (url) => url && (url.includes("youtube.com") || url.includes("youtu.be"));
-
-function youtubeEmbedUrl(url) {
+const youtubeId = (url) => {
   try {
-    if (url.includes("youtu.be/")) {
-      return `https://www.youtube.com/embed/${url.split("youtu.be/")[1].split(/[?&]/)[0]}`;
-    }
-    if (url.includes("watch?v=")) {
-      return `https://www.youtube.com/embed/${new URL(url).searchParams.get("v")}`;
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\.|^m\./, "");
+    if (host === "youtu.be") return u.pathname.slice(1).split("/")[0] || null;
+    if (host.endsWith("youtube.com")) {
+      if (u.pathname === "/watch") return u.searchParams.get("v");
+      const m = u.pathname.match(/^\/(embed|shorts|live|v)\/([\w-]{6,})/);
+      if (m) return m[2];
     }
   } catch (e) {
-    return null;
+    // not a normal link
   }
   return null;
-}
+};
 
 const hostOf = (url) => {
   try {
@@ -121,23 +121,37 @@ function CourseDetail() {
             ) : (
               <div className="space-y-5">
                 {videos.map((url, idx) => {
-                  const embed = isYouTubeUrl(url) ? youtubeEmbedUrl(url) : null;
-                  if (embed) {
+                  const ytId = youtubeId(url);
+                  if (ytId) {
                     return (
-                      <iframe
-                        key={idx}
-                        src={embed}
-                        title={`video-${idx}`}
-                        allowFullScreen
-                        className="w-full aspect-video rounded-xl"
-                      />
+                      <div key={idx}>
+                        <div className="relative w-full aspect-video overflow-hidden rounded-2xl bg-black">
+                          <iframe
+                            src={`https://www.youtube.com/embed/${ytId}?rel=0&playsinline=1`}
+                            title={`Video ${idx + 1}`}
+                            className="absolute inset-0 h-full w-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            allowFullScreen
+                            loading="lazy"
+                          />
+                        </div>
+                        <a
+                          href={`https://www.youtube.com/watch?v=${ytId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-flex items-center gap-1.5 text-sm text-indigo-600 hover:underline"
+                        >
+                          <FiExternalLink size={14} /> Open on YouTube
+                        </a>
+                      </div>
                     );
                   }
                   const finalUrl = url.startsWith("http") ? url : assetUrl(url);
                   return (
                     <div key={idx}>
-                      <video controls src={finalUrl} className="w-full rounded-xl" />
-                      <a href={finalUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-indigo-600 hover:underline mt-1 inline-block">
+                      <video controls playsInline preload="metadata" src={finalUrl} className="w-full rounded-2xl bg-black" />
+                      <a href={finalUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-indigo-600 hover:underline">
                         Open video {idx + 1}
                       </a>
                     </div>

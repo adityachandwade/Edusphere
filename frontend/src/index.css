@@ -10,16 +10,11 @@ body {
   margin: 0;
   overflow-wrap: break-word;
   -webkit-tap-highlight-color: transparent;
-  @apply bg-slate-50 text-slate-800 antialiased;
+  background-color: #f5f6fb;
+  @apply text-slate-800 antialiased;
 }
 
-/* no tap delay or double-tap zoom on controls */
-button,
-a,
-input,
-select,
-textarea,
-label {
+button, a, input, select, textarea, label {
   touch-action: manipulation;
 }
 
@@ -30,25 +25,34 @@ label {
   max-width: 100%;
 }
 
+@layer base {
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
 @layer components {
   .card {
-    @apply bg-white rounded-2xl border border-slate-200 shadow-sm;
+    @apply bg-white rounded-[22px] border border-slate-200/70 shadow-soft;
+  }
+  .card-press {
+    @apply card cursor-pointer transition-all duration-200 hover:shadow-lift hover:-translate-y-0.5 hover:border-indigo-200 active:scale-[0.98] active:shadow-soft;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 min-h-[46px] sm:min-h-0 rounded-2xl text-sm font-semibold transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
   }
   .btn-primary {
-    @apply btn bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800;
+    @apply btn bg-indigo-600 text-white shadow-[0_8px_18px_-8px_rgba(79,70,229,0.7)] hover:bg-indigo-700 active:bg-indigo-800;
   }
   .btn-secondary {
-    @apply btn bg-slate-100 text-slate-700 hover:bg-slate-200 active:bg-slate-300;
+    @apply btn bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100;
   }
   .btn-danger {
-    @apply btn bg-red-600 text-white hover:bg-red-700 active:bg-red-800;
+    @apply btn bg-rose-600 text-white shadow-[0_8px_18px_-8px_rgba(225,29,72,0.6)] hover:bg-rose-700 active:bg-rose-800;
   }
   /* 16px on phones stops iPhones zooming in when you tap a field */
   .input {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 sm:py-2 text-base sm:text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500;
+    @apply w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:py-2.5 text-base sm:text-sm placeholder-slate-400 transition-shadow focus:outline-none focus:ring-4 focus:ring-indigo-500/15 focus:border-indigo-500 disabled:bg-slate-50 disabled:text-slate-400;
   }
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
@@ -98,21 +102,26 @@ label {
   }
 }
 
+/* motion */
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes wake-slide {
   0% { transform: translateX(-120%); }
   100% { transform: translateX(360%); }
 }
-@keyframes wake-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+@keyframes wake-drift {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-115vh) rotate(24deg); opacity: 0; }
 }
-.fade-up { animation: fade-up 0.6s ease both; }
+.fade-up { animation: fade-up 0.55s ease both; }
+.page-enter { animation: fade-up 0.35s ease both; }
 .wake-bar { animation: wake-slide 1.4s ease-in-out infinite; }
-.wake-float { animation: wake-float 2.4s ease-in-out infinite; }
+.wake-drift { animation: wake-drift linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .fade-up, .wake-bar, .wake-float { animation: none; }
+  .fade-up, .page-enter, .wake-bar, .wake-drift { animation: none; }
 }

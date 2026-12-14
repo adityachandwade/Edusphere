@@ -106,7 +106,7 @@ function App() {
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
 
-        <ToastContainer position="top-right" autoClose={2000} />
+        <ToastContainer position="top-center" autoClose={2500} limit={3} toastClassName="!rounded-2xl !shadow-lift" />
         
        </Router>
       <ServerWake />
