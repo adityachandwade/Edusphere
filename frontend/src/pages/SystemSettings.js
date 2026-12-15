@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { FiPower, FiUserPlus, FiHelpCircle, FiUpload, FiVolume2, FiHome } from "react-icons/fi";
+import { FiPower, FiUserPlus, FiHelpCircle, FiUpload, FiVolume2, FiHome, FiDownload } from "react-icons/fi";
 import { PageHeader } from "../components/ui";
 import { useSettings } from "../context/SettingsContext";
 import { API_URL } from "../apiConfig";
@@ -97,6 +97,29 @@ function SystemSettings() {
       { maintenanceMode: !data.maintenanceMode },
       data.maintenanceMode ? "Site is back online" : "Maintenance mode is ON"
     );
+  };
+
+  const downloadBackup = async () => {
+    setBusy(true);
+    try {
+      const res = await axios.get(`${API_URL}/api/backup/download`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `edusphere-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("Backup downloaded. Keep it somewhere safe.");
+    } catch (err) {
+      toast.error("Backup failed");
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (!data) {
@@ -233,6 +256,29 @@ function SystemSettings() {
           </div>
         </div>
       </div>
+
+     {isSuper && (
+       <div className="card p-5 sm:p-6 mt-6">
+         <div className="flex flex-wrap items-center justify-between gap-4">
+           <div className="flex items-start gap-3">
+             <span className="grid place-items-center w-10 h-10 rounded-xl bg-slate-100 text-slate-600 shrink-0">
+               <FiDownload size={18} />
+             </span>
+             <div>
+               <p className="font-medium text-slate-800">Backup</p>
+               <p className="text-sm text-slate-500 max-w-md">
+                 Downloads all users, courses, grades and quiz results as one file. Do this at least once a month and
+                 keep the file safe. It contains password hashes, so never share it. Notes and images live on
+                 Cloudinary and aren't included.
+               </p>
+             </div>
+           </div>
+           <button onClick={downloadBackup} disabled={busy} className="btn-primary w-full sm:w-auto">
+             Download backup
+           </button>
+         </div>
+       </div>
+      )} 
     </>
   );
 }

@@ -6,7 +6,7 @@ const Q_START = /^\s*(?:q(?:uestion)?\.?\s*)?(\d{1,3})\s*(?:[.):]\s*|-\s+)(\S.*)
 const OPTION = /^\s*\(?([A-Fa-f])[.):\]]\s+(\S.*)$/;
 const ANSWER_LETTER = /^\s*(?:correct\s+answer|correct|answer|ans|key)\s*(?:is\s+|[:\-=.]\s*)\(?([A-Fa-f])\)?(?:[.)\s]|$)/i;
 const ANSWER_TEXT = /^\s*(?:correct\s+answer|correct|answer|ans|key)\s*[:\-=]\s*(\S.*)$/i;
-const EXPLANATION = /^\s*(?:explanation|solution|sol|reason)\s*[:\-]\s*(.*)$/i;
+const EXPLANATION = /^\s*(?:explanation|solution|sol|reason)\s*[: -]\s*(.*)$/i;
 const CORRECT_MARK = /\s*(?:\*|✓|✔|\(correct\))\s*$/i;
 
 const letterIndex = (l) => l.toUpperCase().charCodeAt(0) - 65;
@@ -118,7 +118,7 @@ export function parseQuizText(raw) {
     if (mode !== "explanation") {
       const inline = splitInlineOptions(line);
       if (inline) {
-        inline.forEach((o) => cur.options.push(o));
+        cur.options.push(...inline);
         mode = "option";
         continue;
       }
