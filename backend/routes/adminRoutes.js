@@ -167,7 +167,7 @@ router.put("/users/:id/reset-password", authMiddleware, requireAdmin, async (req
     await user.save();
 
     logAdmin(req.user.id, "Reset the password of", `${user.name} (${user.username || user.email})`);
-    res.json({ tempPassword });
+    res.json({ tempPassword, username: user.username || null, email: user.email || null });
   } catch (err) {
     serverError(res, err);
   }

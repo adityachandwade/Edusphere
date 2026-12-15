@@ -158,13 +158,16 @@ router.put("/update-profile", authMiddleware, async (req, res) => {
     if (!user) return res.status(404).json({ message: "User not found" });
 
     if (req.body.name !== undefined) {
-      const name = String(req.body.name).trim();
-      if (name.length < 2 || name.length > 60) {
-        return res.status(400).json({ message: "Please enter a valid name" });
+      if (user.role !== "student") {
+        return res.status(400).json({ message: "Only students have a class" });
       }
-      user.name = name;
+      const next = String(req.body.studentClass);
+      // an unchanged (older) value is always fine; a new value must be one of the current classes
+      if (next !== user.studentClass && !CLASSES.includes(next)) {
+        return res.status(400).json({ message: "Please choose a valid class" });
+      }
+      user.studentClass = next;
     }
-
     if (req.body.studentClass !== undefined) {
       if (user.role !== "student") {
         return res.status(400).json({ message: "Only students have a class" });

@@ -8,8 +8,9 @@ import {
 import CourseCard from "../components/CourseCard";
 import { PageHeader, SearchBox, EmptyState, CardSkeleton } from "../components/ui";
 import { API_URL } from "../apiConfig";
+import { SUBJECT_CHOICES } from "../utils/subjects";
 
-const emptyForm = { title: "", description: "", videoUrl: "", resourceLink: "" };
+const emptyForm = { title: "", description: "", subject: "", videoUrl: "", resourceLink: "" };
 
 function ManageCourses() {
   const [courses, setCourses] = useState([]);
@@ -53,7 +54,7 @@ function ManageCourses() {
       if (found) {
         setEditingCourse(found);
         setShowForm(true);
-        setFormData({ ...emptyForm, title: found.title || "", description: found.description || "" });
+        setFormData({ ...emptyForm, title: found.title || "", description: found.description || "", subject: found.subject || "" });
         setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       }
     }
@@ -76,6 +77,7 @@ function ManageCourses() {
       const data = new FormData();
       data.append("title", formData.title);
       data.append("description", formData.description);
+      data.append("subject", formData.subject || "Other");
       if (formData.videoUrl) data.append("videoUrls", JSON.stringify([formData.videoUrl]));
       if (formData.resourceLink) data.append("resourceLinks", JSON.stringify([formData.resourceLink]));
 
@@ -138,6 +140,15 @@ function ManageCourses() {
           </div>
 
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Subject</label>
+              <select name="subject" value={formData.subject} onChange={handleChange} required className="input">
+                <option value="" disabled>Choose a subject</option>
+                {SUBJECT_CHOICES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
               <input name="title" value={formData.title} onChange={handleChange} placeholder="e.g. Class 10 Mathematics" required className="input" />

@@ -4,7 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import AuthLayout from "../layouts/AuthLayout";
 import { useSettings } from "../context/SettingsContext";
-import { CLASS_OPTIONS, USERNAME_RE } from "../utils/accounts";
+import { USERNAME_RE } from "../utils/accounts";
+import ClassSelect from "./ClassSelect";
 import { API_URL } from "../apiConfig";
 
 const HINT_TONE = {
@@ -117,12 +118,12 @@ function Register() {
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Your class</label>
-            <select name="studentClass" value={form.studentClass} onChange={handleChange} className="input" required>
-              <option value="" disabled>Choose your class</option>
-              {CLASS_OPTIONS.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <ClassSelect
+              name="studentClass"
+              value={form.studentClass}
+              onChange={handleChange}
+              required
+            />
           </div>
 
           <div>

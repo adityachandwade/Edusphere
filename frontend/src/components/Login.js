@@ -98,7 +98,7 @@ function Login() {
               {showPw ? <FiEyeOff size={18} /> : <FiEye size={18} />}
             </button>
           </div>
-          <p className="text-xs text-slate-400 mt-1">Forgot it? Ask your centre's admin to reset it.</p>
+          <p className="text-xs text-slate-400 mt-1">Forgot your username or password? Ask your centre's admin. They can look up your username and reset your password.</p>
         </div>
 
         <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">

@@ -1,115 +1,115 @@
 const express = require("express");
-const router = express.Router();
-const Course = require("../models/Course");
-const  verifyToken  = require("../middleware/authMiddleware");
+const mongoose = require("mongoose");
 const multer = require("multer");
-const fs = require("fs");
-const uploadPath = "uploads/thumbnails";
-const authMiddleware = require("../middleware/authMiddleware");
+const router = express.Router();
+
+const Course = require("../models/Course");
 const Enrollment = require("../models/Enrollment");
 const Assignment = require("../models/Assignment");
 const Submission = require("../models/Submission");
 const Quiz = require("../models/Quiz");
 const QuizResult = require("../models/QuizResult");
+const QuizAttempt = require("../models/QuizAttempt");
 const Material = require("../models/Material");
+const verifyToken = require("../middleware/authMiddleware");
 const { deleteFile } = require("../utils/storage");
+const { SUBJECTS } = require("../utils/accounts");
+
+router.param("id", (req, res, next, id) =>
+  mongoose.isValidObjectId(id) ? next() : res.status(404).json({ success: false, message: "Course not found" })
+);
 
 const instructorOnly = (req, res, next) =>
   req.user.role === "instructor"
     ? next()
     : res.status(403).json({ success: false, message: "Only instructors can do this" });
 
+// the form is sent as multipart, but carries no files
+const parseForm = (req, res, next) =>
+  multer().none()(req, res, (err) =>
+    err ? res.status(400).json({ success: false, message: "Invalid form data" }) : next()
+  );
 
-if (!fs.existsSync(uploadPath)) {
-  fs.mkdirSync(uploadPath, { recursive: true });
-}
-
-
-// ✅ Multer Storage (If already configured globally, skip this)
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, "uploads/thumbnails"),
-  filename: (req, file, cb) => cb(null, Date.now() + "-" + file.originalname),
-});
-
-const upload = multer({ storage });
-
-// ✅ Create Course (with thumbnail)
-router.post("/create", verifyToken, instructorOnly,upload.single("thumbnail"), async (req, res) => {
+const parseList = (value) => {
+  if (value === undefined || value === "") return undefined;
   try {
-    const { title, description, videoUrls, resourceLinks } = req.body;
+    const arr = JSON.parse(value);
+    return Array.isArray(arr) ? arr.map((v) => String(v).trim()).filter(Boolean).slice(0, 20) : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+const fail = (res, error) => {
+  console.error("❌ Course route error:", error);
+  res.status(500).json({ success: false, message: "Server error" });
+};
+
+// ---------- create ----------
+router.post("/create", verifyToken, instructorOnly, parseForm, async (req, res) => {
+  try {
+    const title = String(req.body.title || "").trim();
+    const description = String(req.body.description || "").trim();
+    const subject = String(req.body.subject || "Other");
 
     if (!title || !description) {
-      return res.status(400).json({ success: false, message: "Title and Description are required." });
+      return res.status(400).json({ success: false, message: "Title and description are required." });
     }
+    if (title.length > 120) return res.status(400).json({ success: false, message: "That title is too long." });
+    if (description.length > 2000) return res.status(400).json({ success: false, message: "That description is too long." });
+    if (!SUBJECTS.includes(subject)) return res.status(400).json({ success: false, message: "Choose a valid subject." });
 
-    const newCourse = new Course({
+    const course = await Course.create({
       title,
       description,
-      instructorId: req.user.id, 
-      thumbnail: req.file ? `/uploads/thumbnails/${req.file.filename}` : null,
-      videoUrls: videoUrls ? JSON.parse(videoUrls) : [],
-      resourceLinks: resourceLinks ? JSON.parse(resourceLinks) : [],
+      subject,
+      instructorId: req.user.id,
+      videoUrls: parseList(req.body.videoUrls) || [],
+      resourceLinks: parseList(req.body.resourceLinks) || [],
     });
-
-    const saved = await newCourse.save();
-    res.status(201).json({ success: true, message: "Course created successfully", course: saved });
+    res.status(201).json({ success: true, message: "Course created successfully", course });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Server error", error: error.message });
+    fail(res, error);
   }
 });
 
-// ✅ Get only courses created by the logged-in user
+// ---------- the signed-in instructor's own courses ----------
 router.get("/my-courses", verifyToken, async (req, res) => {
   try {
-    const userId = req.user.id; // ✅ Get from token
-
-    const courses = await Course.find({ instructorId: userId }).sort({ createdAt: -1 });
-
-    res.json({
-      success: true,
-      count: courses.length,
-      courses,
-    });
+    const courses = await Course.find({ instructorId: req.user.id }).sort({ createdAt: -1 });
+    res.json({ success: true, count: courses.length, courses });
   } catch (error) {
-    console.error("❌ Error fetching user courses:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch user courses",
-      error: error.message,
-    });
+    fail(res, error);
   }
 });
 
-// ✅ Get only the logged-in user's created courses
-// ✅ Get only courses created by the logged-in user
 router.get("/my", verifyToken, async (req, res) => {
   try {
     const courses = await Course.find({ instructorId: req.user.id }).sort({ createdAt: -1 });
-    res.json(courses); // ✅ Send array directly
+    res.json(courses);
   } catch (error) {
-    res.status(500).json({ error: "Failed to fetch your courses" });
+    fail(res, error);
   }
 });
 
-
-// ✅ Get All Courses
-router.get("/", async (req, res) => {
+// ---------- all courses (signed-in users) ----------
+router.get("/", verifyToken, async (req, res) => {
   try {
-    const courses = await Course.find().populate("instructorId", "name").sort({ createdAt: -1 });
+    const courses = await Course.find()
+      .populate("instructorId", "name")
+      .sort({ createdAt: -1 })
+      .lean();
     res.json({ success: true, courses });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Server error", error: error.message });
+    fail(res, error);
   }
 });
 
-// ✅ Get Single Course by ID
-router.get("/:id", async (req, res) => {
+// ---------- one course ----------
+router.get("/:id", verifyToken, async (req, res) => {
   try {
-    const course = await Course.findById(req.params.id)
-      .populate("instructorId", "name username email studentClass");
-
-    if (!course)
-      return res.status(404).json({ success: false, message: "Course not found" });
+    const course = await Course.findById(req.params.id).populate("instructorId", "name username");
+    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
 
     res.json({
       success: true,
@@ -120,67 +120,75 @@ router.get("/:id", async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Server error", error: error.message });
+    fail(res, error);
   }
 });
 
-
-// ✅ Update Course
-router.put("/:id", verifyToken,instructorOnly, upload.single("thumbnail"), async (req, res) => {
+// ---------- update (owner only) ----------
+router.put("/:id", verifyToken, instructorOnly, parseForm, async (req, res) => {
   try {
-    const { title, description, videoUrls, resourceLinks } = req.body;
+    const fields = {};
 
-    const updatedFields = {
-      ...(title && { title }),
-      ...(description && { description }),
-      ...(videoUrls && { videoUrls: JSON.parse(videoUrls) }),
-      ...(resourceLinks && { resourceLinks: JSON.parse(resourceLinks) }),
-    };
-
-    if (req.file) {
-      updatedFields.thumbnail = `/uploads/thumbnails/${req.file.filename}`;
+    if (req.body.title !== undefined) {
+      const title = String(req.body.title).trim();
+      if (!title || title.length > 120) return res.status(400).json({ success: false, message: "Enter a valid title." });
+      fields.title = title;
     }
+    if (req.body.description !== undefined) {
+      const description = String(req.body.description).trim();
+      if (!description || description.length > 2000) {
+        return res.status(400).json({ success: false, message: "Enter a valid description." });
+      }
+      fields.description = description;
+    }
+    if (req.body.subject !== undefined) {
+      const subject = String(req.body.subject);
+      if (!SUBJECTS.includes(subject)) return res.status(400).json({ success: false, message: "Choose a valid subject." });
+      fields.subject = subject;
+    }
+    const videos = parseList(req.body.videoUrls);
+    if (videos !== undefined) fields.videoUrls = videos;
+    const links = parseList(req.body.resourceLinks);
+    if (links !== undefined) fields.resourceLinks = links;
 
     const updated = await Course.findOneAndUpdate(
       { _id: req.params.id, instructorId: req.user.id },
-      updatedFields,
+      fields,
       { new: true }
     );
-
     if (!updated) return res.status(404).json({ success: false, message: "Course not found" });
 
     res.json({ success: true, message: "Course updated successfully", course: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Server error", error: error.message });
+    fail(res, error);
   }
 });
 
-// ✅ Delete Course
+// ---------- delete (owner only) and everything that belongs to it ----------
 router.delete("/:id", verifyToken, instructorOnly, async (req, res) => {
   try {
     const course = await Course.findOneAndDelete({ _id: req.params.id, instructorId: req.user.id });
     if (!course) return res.status(404).json({ success: false, message: "Course not found" });
 
     const assignments = await Assignment.find({ courseId: course._id }).select("_id");
-    await Submission.deleteMany({ assignmentId: { $in: assignments.map((a) => a._id) } });
-    await Assignment.deleteMany({ courseId: course._id });
-    await Enrollment.deleteMany({ courseId: course._id });
-    await QuizResult.deleteMany({ courseId: course._id });
-    await Quiz.deleteMany({ courseId: course._id });
-    const mats = await Material.find({ courseId: course._id }).lean();
-    await Promise.all(mats.map((m) => deleteFile(m)));
-    await Material.deleteMany({ courseId: course._id });
+    const quizzes = await Quiz.find({ courseId: course._id }).select("_id");
+    const materials = await Material.find({ courseId: course._id }).lean();
+
+    await Promise.all(materials.map((m) => deleteFile(m)));
+    await Promise.all([
+      Submission.deleteMany({ assignmentId: { $in: assignments.map((a) => a._id) } }),
+      QuizAttempt.deleteMany({ quizId: { $in: quizzes.map((q) => q._id) } }),
+      QuizResult.deleteMany({ courseId: course._id }),
+      Material.deleteMany({ courseId: course._id }),
+      Assignment.deleteMany({ courseId: course._id }),
+      Quiz.deleteMany({ courseId: course._id }),
+      Enrollment.deleteMany({ courseId: course._id }),
+    ]);
 
     res.json({ success: true, message: "Course deleted successfully" });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Server error", error: error.message });
+    fail(res, error);
   }
 });
-
-// ✅ Enroll in a course
-
-
-
-
 
 module.exports = router;

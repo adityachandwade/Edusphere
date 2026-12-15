@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { AuthContext } from "../context/AuthContext";
 import { Avatar, RoleBadge, PageHeader } from "./ui";
+import ClassSelect from "./ClassSelect";
 import { CLASS_OPTIONS } from "../utils/accounts";
 import { API_URL } from "../apiConfig";
 
@@ -33,7 +34,7 @@ function Profile() {
         });
         setMe(res.data);
         setName(res.data.name);
-        setCls(res.data.studentClass || "");
+        setCls(CLASS_OPTIONS.includes(res.data.studentClass) ? res.data.studentClass : "");
       } catch (err) {
         toast.error("Failed to load your profile");
       }
@@ -42,7 +43,9 @@ function Profile() {
   }, []);
 
   const isStudent = me?.role === "student";
-  const changed = me && (name.trim() !== me.name || (isStudent && cls !== (me.studentClass || "")));
+  const savedCls = CLASS_OPTIONS.includes(me?.studentClass) ? me.studentClass : "";
+  const oldClass = isStudent && me.studentClass && !CLASS_OPTIONS.includes(me.studentClass);
+  const changed = me && (name.trim() !== me.name || (isStudent && cls !== "" && cls !== savedCls));
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -50,7 +53,7 @@ function Profile() {
     setSaving(true);
     try {
       const payload = { name: name.trim() };
-      if (isStudent) payload.studentClass = cls;
+      if (isStudent && cls) payload.studentClass = cls;
       const res = await axios.put(`${API_URL}/api/users/update-profile`, payload, { headers: authHeaders() });
       setMe({ ...me, name: res.data.user.name, studentClass: res.data.user.studentClass });
       setUserName(res.data.user.name);
@@ -111,6 +114,7 @@ function Profile() {
             <div className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
               {me.username && <Row label="Username">@{me.username}</Row>}
               {me.email && <Row label="Email">{me.email}</Row>}
+              {isStudent && me.studentClass && <Row label="Class">{me.studentClass}</Row>}
               <Row label="Member since">
                 {new Date(me.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
               </Row>
@@ -125,12 +129,12 @@ function Profile() {
               {isStudent && (
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Class you're studying in</label>
-                  <select value={cls} onChange={(e) => setCls(e.target.value)} className="input">
-                    <option value="">Not set</option>
-                    {CLASS_OPTIONS.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
+                  <ClassSelect value={cls} onChange={(e) => setCls(e.target.value)} placeholder="Choose your class" />
+                  {oldClass && (
+                    <p className="text-xs text-amber-600 mt-1">
+                      Your saved class ({me.studentClass}) is from an older list. Please choose your current class.
+                    </p>
+                  )}
                 </div>
               )}
 

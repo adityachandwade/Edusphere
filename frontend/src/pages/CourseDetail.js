@@ -95,7 +95,7 @@ function CourseDetail() {
       {back}
 
       <div className="card overflow-hidden mt-1">
-        <CourseCover title={course.title} className="h-40 sm:h-56" />
+        <CourseCover title={course.title} subject={course.subject} className="h-40 sm:h-56" />
         <div className="p-6 sm:p-8">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">{course.title}</h1>
           {instructor && (

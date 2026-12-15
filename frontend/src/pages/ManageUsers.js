@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { FiUserPlus, FiTrash2, FiUsers, FiX, FiKey, FiCopy } from "react-icons/fi";
 import { PageHeader, SearchBox, Avatar, RoleBadge, EmptyState, userHandle } from "../components/ui";
+import ClassSelect from "../components/ClassSelect";
 import { CLASS_OPTIONS } from "../utils/accounts";
 import { API_URL } from "../apiConfig";
 
@@ -21,7 +22,7 @@ function ManageUsers() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [classFilter, setClassFilter] = useState("");
-  const [resetInfo, setResetInfo] = useState(null);
+  const [creds, setCreds] = useState(null); // { name, label, identifier, password, kind }
 
   useEffect(() => {
     const load = async () => {
@@ -71,7 +72,14 @@ function ManageUsers() {
       const res = await axios.post(`${API_URL}/api/admin/users`, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      toast.success("User added. They'll set their own password at first login.");
+      const isAdminRole = formData.role === "admin";
+      setCreds({
+        name: res.data.name,
+        kind: "new",
+        label: isAdminRole ? "Email" : "Username",
+        identifier: isAdminRole ? res.data.email : res.data.username,
+        password: formData.password,
+      });
       setUsers((prev) => [...prev, res.data]);
       setFormData(emptyForm);
       setShowForm(false);
@@ -101,18 +109,30 @@ function ManageUsers() {
       const res = await axios.put(`${API_URL}/api/admin/users/${user._id}/reset-password`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setResetInfo({ name: user.name, password: res.data.tempPassword });
+      setCreds({
+        name: user.name,
+        kind: "reset",
+        label: res.data.username ? "Username" : "Email",
+        identifier: res.data.username || res.data.email,
+        password: res.data.tempPassword,
+      });
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to reset password");
     }
   };
 
-  const copyPassword = async () => {
+  const copyDetails = async () => {
+    const centre = localStorage.getItem("centreName") || "EduSphere";
+    const text =
+      `${centre} login\n` +
+      `${creds.label}: ${creds.identifier}\n` +
+      `${creds.kind === "reset" ? "Temporary password" : "Password"}: ${creds.password}\n` +
+      `Log in at: ${window.location.origin}/login`;
     try {
-      await navigator.clipboard.writeText(resetInfo.password);
-      toast.success("Copied!");
+      await navigator.clipboard.writeText(text);
+      toast.success("Login details copied");
     } catch {
-      toast.info("Select the password and copy it manually.");
+      toast.info("Select the details and copy them manually.");
     }
   };
 
@@ -123,7 +143,7 @@ function ManageUsers() {
         subtitle={`${users.length} user${users.length === 1 ? "" : "s"} on the platform`}
         action={
           !showForm && (
-            <button onClick={() => setShowForm(true)} className="btn-primary">
+            <button onClick={() => setShowForm(true)} className="btn-primary w-full sm:w-auto">
               <FiUserPlus size={16} /> Add user
             </button>
           )
@@ -163,12 +183,7 @@ function ManageUsers() {
             )}
 
             {formData.role === "student" ? (
-              <select name="studentClass" value={formData.studentClass} onChange={handleChange} className="input">
-                <option value="">Class (optional)</option>
-                {CLASS_OPTIONS.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+              <ClassSelect value={formData.studentClass} onChange={handleChange} placeholder="Class (optional)" />
             ) : (
               <div className="hidden md:block" />
             )}
@@ -198,13 +213,13 @@ function ManageUsers() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1 max-w-full">
           {FILTERS.map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium capitalize transition-colors ${
-                filter === f ? "bg-indigo-600 text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+              className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-semibold capitalize transition-colors ${
+                filter === f ? "bg-indigo-600 text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
               }`}
             >
               {f} <span className={filter === f ? "text-indigo-200" : "text-slate-400"}>{counts[f]}</span>
@@ -292,23 +307,38 @@ function ManageUsers() {
         </div>
       )}
 
-      {resetInfo && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setResetInfo(null)}>
-          <div className="card w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-slate-800">Temporary password</h3>
+      {creds && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onClick={() => setCreds(null)}>
+          <div
+            className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-slate-900">
+              {creds.kind === "reset" ? "Password reset" : "Account created"}
+            </h3>
             <p className="text-sm text-slate-500 mt-1">
-              for {resetInfo.name}. Share it with them. It's shown only once.
+              Login details for {creds.name}. The password is shown only now.
             </p>
-            <div className="mt-4 flex items-center gap-2">
-              <code className="flex-1 rounded-xl bg-slate-100 px-4 py-3 text-lg font-mono tracking-wider text-slate-800 select-all">
-                {resetInfo.password}
-              </code>
-              <button onClick={copyPassword} className="btn-secondary">
-                <FiCopy size={16} /> Copy
+
+            <dl className="mt-4 rounded-2xl bg-slate-50 divide-y divide-slate-200/70">
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <dt className="text-sm text-slate-500">{creds.label}</dt>
+                <dd className="font-mono text-sm font-semibold text-slate-800 break-all text-right select-all">{creds.identifier}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <dt className="text-sm text-slate-500">{creds.kind === "reset" ? "Temporary password" : "Password"}</dt>
+                <dd className="font-mono text-base font-semibold tracking-wider text-slate-800 select-all">{creds.password}</dd>
+              </div>
+            </dl>
+
+            <p className="mt-3 text-xs text-slate-500">They'll be asked to set their own password after logging in.</p>
+
+            <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2">
+              <button onClick={() => setCreds(null)} className="btn-secondary flex-1">Done</button>
+              <button onClick={copyDetails} className="btn-primary flex-1">
+                <FiCopy size={16} /> Copy login details
               </button>
             </div>
-            <p className="mt-3 text-xs text-slate-500">They'll be asked to set their own password after logging in.</p>
-            <button onClick={() => setResetInfo(null)} className="btn-primary w-full mt-5">Done</button>
           </div>
         </div>
       )}
