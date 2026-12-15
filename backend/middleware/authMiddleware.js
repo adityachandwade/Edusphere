@@ -2,35 +2,46 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-// Middleware to verify JWT token and attach user to request
-const authMiddleware = (req, res, next) => {
+const CACHE_MS = 30 * 1000;
+const cache = new Map(); // user id -> { user, at }
+
+const authMiddleware = async (req, res, next) => {
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Access denied. No token provided." });
+  }
+
+  let decoded;
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ error: "Access denied. No token provided." });
-    }
-
-    const token = authHeader.split(" ")[1];
-
-    // ✅ jwt.verify returns the decoded payload
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // Attach user info to request
-    req.user = {
-      id: decoded.id,
-      role: decoded.role,
-      email: decoded.email,
-      name: decoded.name,
-    };
-
-    
-
-    next();
+    decoded = jwt.verify(header.slice(7), process.env.JWT_SECRET);
   } catch (err) {
-    console.error("❌ Token verification failed:", err.message);
     return res.status(401).json({ error: "Invalid or expired token" });
   }
+
+  try {
+    let entry = cache.get(decoded.id);
+    if (!entry || Date.now() - entry.at > CACHE_MS) {
+      const user = await User.findById(decoded.id).select("role passwordChangedAt").lean();
+      entry = { user, at: Date.now() };
+      cache.set(decoded.id, entry);
+      if (cache.size > 5000) cache.clear();
+    }
+
+    const user = entry.user;
+    if (!user) return res.status(401).json({ error: "This account no longer exists." });
+
+    if (user.passwordChangedAt && decoded.iat * 1000 < new Date(user.passwordChangedAt).getTime()) {
+      return res.status(401).json({ error: "Your password was changed. Please log in again." });
+    }
+
+    req.user = { ...decoded, id: String(decoded.id), role: user.role };
+    next();
+  } catch (err) {
+    console.error("❌ Auth check failed:", err.message);
+    res.status(500).json({ error: "Server error" });
+  }
 };
+
+authMiddleware.clearAuthCache = (id) => cache.delete(String(id));
 
 module.exports = authMiddleware;

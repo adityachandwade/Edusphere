@@ -1,7 +1,7 @@
 // index.js
 const express = require("express");
 const mongoose = require("mongoose");
-require("dotenv").config();
+require("dotenv").config(); require("./utils/checkEnv")();
 const cors = require("cors");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
@@ -23,6 +23,7 @@ const maintenanceGuard = require("./middleware/maintenanceGuard");
 const ensureSuperAdmin = require("./utils/ensureSuperAdmin");
 const fixUserIndexes = require("./utils/fixUserIndexes");
 const materialRoutes = require("./routes/materialRoutes");
+const backupRoutes = require("./routes/backupRoutes");
 
 const app = express();
 app.set("trust proxy", 1); // hosting platforms sit behind a proxy
@@ -105,6 +106,7 @@ app.get("/api/health", (req, res) => res.json({ ok: true }));
 // Maintenance switch (admins bypass it)
 app.use("/api", maintenanceGuard);
 
+app.use("/api/backup", backupRoutes);
 // Routes
 app.use("/api/users", userRoutes);
 app.use("/api/courses", courseRoutes);

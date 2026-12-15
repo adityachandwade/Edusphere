@@ -43,6 +43,7 @@ module.exports = async function ensureSuperAdmin() {
         sa.password = await bcrypt.hash(resetTo, 10);
         sa.resetMarker = marker;
         sa.mustChangePassword = true;
+        sa.passwordChangedAt = new Date();
         await sa.save();
         console.log("🔑 The super admin password was reset. Remove SUPER_ADMIN_RESET_PASSWORD from the settings now.");
       }

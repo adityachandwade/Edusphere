@@ -5,4 +5,4 @@ export const assetUrl = (p) => {
   if (!p) return null;
   if (/^https?:\/\//.test(p)) return p;
   return `${API_URL}/${String(p).replace(/\\/g, "/").replace(/^\/+/, "")}`;
-};  
+};  // rebuild

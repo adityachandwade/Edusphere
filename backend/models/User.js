@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema(
     isSuperAdmin: { type: Boolean, default: false },
     studentClass: { type: String, default: "" },
     mustChangePassword: { type: Boolean, default: false },
+    passwordChangedAt: { type: Date },
     resetMarker: { type: String, select: false },
     profilePic: { type: String },
   },

@@ -139,6 +139,7 @@ router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
 
     logAdmin(req.user.id, `Deleted ${user.role} account`, `${user.name} (${user.username || user.email})`);
     await user.deleteOne();
+    authMiddleware.clearAuthCache(user._id);
     res.json({ message: "User deleted" });
   } catch (err) {
     serverError(res, err);
@@ -164,7 +165,9 @@ router.put("/users/:id/reset-password", authMiddleware, requireAdmin, async (req
     const tempPassword = generateTempPassword();
     user.password = await bcrypt.hash(tempPassword, 10);
     user.mustChangePassword = true;
+    user.passwordChangedAt = new Date();
     await user.save();
+    authMiddleware.clearAuthCache(user._id);
 
     logAdmin(req.user.id, "Reset the password of", `${user.name} (${user.username || user.email})`);
     res.json({ tempPassword, username: user.username || null, email: user.email || null });
