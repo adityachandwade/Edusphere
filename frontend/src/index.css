@@ -118,7 +118,10 @@ button, a, input, select, textarea, label {
   100% { transform: translateY(-115vh) rotate(24deg); opacity: 0; }
 }
 .fade-up { animation: fade-up 0.55s ease both; }
-.page-enter { animation: fade-up 0.35s ease both; }
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+.page-enter { animation: page-in 0.35s ease; }
 .wake-bar { animation: wake-slide 1.4s ease-in-out infinite; }
 .wake-drift { animation: wake-drift linear infinite; }
 

@@ -35,6 +35,39 @@ const generateTempPassword = () => {
   return Array.from(crypto.randomBytes(10), (b) => alphabet[b % alphabet.length]).join("");
 };
 
+const failedChecks = new Map(); // admin id -> { count, resetAt }
+
+const verifyAdminPassword = async (adminId, password) => {
+  const now = Date.now();
+  const entry = failedChecks.get(adminId);
+  if (entry && entry.resetAt > now && entry.count >= 5) return "locked";
+
+  const me = await User.findById(adminId).select("password");
+  const ok =
+    !!me && typeof password === "string" && password.length > 0 && (await bcrypt.compare(password, me.password));
+
+  if (!ok) {
+    const cur = entry && entry.resetAt > now ? entry : { count: 0, resetAt: now + 15 * 60 * 1000 };
+    cur.count += 1;
+    failedChecks.set(adminId, cur);
+    return "wrong";
+  }
+  failedChecks.delete(adminId);
+  return "ok";
+};
+
+// answers the request itself and returns false when the password isn't accepted
+const passwordGate = async (req, res) => {
+  const result = await verifyAdminPassword(String(req.user.id), req.body?.password);
+  if (result === "ok") return true;
+  if (result === "locked") {
+    res.status(429).json({ message: "Too many wrong passwords. Try again in a few minutes." });
+  } else {
+    res.status(403).json({ message: "Your password is incorrect." });
+  }
+  return false;
+};
+
 const serverError = (res, err) => {
   console.error(err);
   res.status(500).json({ message: "Server error" });
@@ -113,6 +146,7 @@ router.post("/users", authMiddleware, requireAdmin, async (req, res) => {
 // --- DELETE a user ---
 router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
   try {
+    if (!(await passwordGate(req, res))) return;
     if (req.params.id === String(req.user.id)) {
       return res.status(400).json({ message: "You can't delete your own account" });
     }
@@ -148,6 +182,7 @@ router.delete("/users/:id", authMiddleware, requireAdmin, async (req, res) => {
 
 // --- RESET a user's password (shows a temporary one) ---
 router.put("/users/:id/reset-password", authMiddleware, requireAdmin, async (req, res) => {
+  if (!(await passwordGate(req, res))) return;
   try {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });

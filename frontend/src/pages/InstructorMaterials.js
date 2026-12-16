@@ -6,12 +6,14 @@ import { FiArrowLeft, FiUploadCloud, FiTrash2, FiFolder } from "react-icons/fi";
 import { PageHeader, EmptyState } from "../components/ui";
 import { fileMeta, formatSize } from "../utils/files";
 import { API_URL, assetUrl } from "../apiConfig";
+import { useConfirm } from "../context/ConfirmContext";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.png,.jpg,.jpeg";
 
 function InstructorMaterials() {
   const { courseId } = useParams();
+  const confirm = useConfirm();
   const token = localStorage.getItem("token");
 
   const [courseTitle, setCourseTitle] = useState("");
@@ -92,7 +94,7 @@ function InstructorMaterials() {
   };
 
   const handleDelete = async (m) => {
-    if (!window.confirm(`Delete "${m.title}"? Students will no longer see it.`)) return;
+    if (!(await confirm({ title: `Delete "${m.title}"?`, message: "Students will no longer see this file.", confirmLabel: "Delete", danger: true }))) return;
     try {
       await axios.delete(`${API_URL}/api/materials/${m._id}`, { headers: { Authorization: `Bearer ${token}` } });
       toast.success("File deleted");

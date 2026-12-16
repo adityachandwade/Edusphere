@@ -92,7 +92,7 @@ function Courses() {
       />
 
       {!loading && courses.length > 0 && (
-        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 mb-6 flex gap-2 overflow-x-auto pb-1">
+        <div className="mb-6 flex flex-wrap gap-2">
           {chips.map((s) => (
             <button
               key={s}

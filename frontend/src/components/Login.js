@@ -32,6 +32,11 @@ function Login() {
       localStorage.setItem("isSuperAdmin", user.isSuperAdmin ? "1" : "0");
       if (user.mustChangePassword) localStorage.setItem("mustChangePassword", "1");
       else localStorage.removeItem("mustChangePassword");
+      if (user.role === "admin") {
+        localStorage.setItem("needsRecoveryCodes", user.recoveryCodesLeft > 0 ? "0" : "1");
+      } else {
+        localStorage.removeItem("needsRecoveryCodes");
+      }
       toast.success("Login successful!");
       navigate(HOME[user.role] || "/dashboard");
     } catch (err) {
@@ -99,6 +104,9 @@ function Login() {
             </button>
           </div>
           <p className="text-xs text-slate-400 mt-1">Forgot your username or password? Ask your centre's admin. They can look up your username and reset your password.</p>
+          <Link to="/admin-recovery" className="text-xs font-semibold text-indigo-600 hover:underline">
+            Admin? Reset your password with a recovery code
+          </Link>
         </div>
 
         <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">

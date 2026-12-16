@@ -6,11 +6,13 @@ import { FiLayers } from "react-icons/fi";
 import CourseCard from "../components/CourseCard";
 import { PageHeader, SearchBox, EmptyState, CardSkeleton } from "../components/ui";
 import { API_URL } from "../apiConfig";
+import { useConfirm } from "../context/ConfirmContext";
 
 function MyEnrollments() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const confirm = useConfirm();
   const token = localStorage.getItem("token");
 
   useEffect(() => {
@@ -32,7 +34,7 @@ function MyEnrollments() {
   }, [token]);
 
   const handleUnenroll = async (course) => {
-    if (!window.confirm(`Unenroll from "${course.title}"?`)) return;
+    if (!(await confirm({ title: "Unenroll from this course?", message: course.title, confirmLabel: "Unenroll", danger: true }))) return;
     try {
       await axios.delete(`${API_URL}/api/enrollments/${course._id}/unenroll`, {
         headers: { Authorization: `Bearer ${token}` },

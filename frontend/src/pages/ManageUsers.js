@@ -6,6 +6,7 @@ import { PageHeader, SearchBox, Avatar, RoleBadge, EmptyState, userHandle } from
 import ClassSelect from "../components/ClassSelect";
 import { CLASS_OPTIONS } from "../utils/accounts";
 import { API_URL } from "../apiConfig";
+import { useConfirm } from "../context/ConfirmContext";
 
 const FILTERS = ["all", "student", "instructor", "admin"];
 const emptyForm = { name: "", username: "", email: "", password: "", role: "student", studentClass: "" };
@@ -13,6 +14,7 @@ const emptyForm = { name: "", username: "", email: "", password: "", role: "stud
 function ManageUsers() {
   const token = localStorage.getItem("token");
   const isSuper = localStorage.getItem("isSuperAdmin") === "1";
+  const confirm = useConfirm();
 
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -91,9 +93,17 @@ function ManageUsers() {
   };
 
   const handleDelete = async (user) => {
-    if (!window.confirm(`Delete ${user.name}? This can't be undone.`)) return;
+    const pw = await confirm({
+      title: `Delete ${user.name}?`,
+      message: "This permanently deletes the account and its data. Enter your password to confirm.",
+      confirmLabel: "Delete account",
+      danger: true,
+      password: true,
+    });
+    if (!pw) return;
     try {
       await axios.delete(`${API_URL}/api/admin/users/${user._id}`, {
+        data: { password: pw },
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success("User deleted");
@@ -104,11 +114,20 @@ function ManageUsers() {
   };
 
   const handleReset = async (user) => {
-    if (!window.confirm(`Reset the password for ${user.name}? Their old password will stop working.`)) return;
+    const pw = await confirm({
+      title: `Reset ${user.name}'s password?`,
+      message: "Their old password will stop working and they'll be signed out. Enter your password to confirm.",
+      confirmLabel: "Reset password",
+      danger: true,
+      password: true,
+    });
+    if (!pw) return;
     try {
-      const res = await axios.put(`${API_URL}/api/admin/users/${user._id}/reset-password`, {}, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await axios.put(
+        `${API_URL}/api/admin/users/${user._id}/reset-password`,
+        { password: pw },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       setCreds({
         name: user.name,
         kind: "reset",
@@ -122,15 +141,10 @@ function ManageUsers() {
   };
 
   const copyDetails = async () => {
-    const centre = localStorage.getItem("centreName") || "EduSphere";
-    const text =
-      `${centre} login\n` +
-      `${creds.label}: ${creds.identifier}\n` +
-      `${creds.kind === "reset" ? "Temporary password" : "Password"}: ${creds.password}\n` +
-      `Log in at: ${window.location.origin}/login`;
+    const text = `${creds.label}: ${creds.identifier}\nPassword: ${creds.password}`;
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Login details copied");
+      toast.success("Copied");
     } catch {
       toast.info("Select the details and copy them manually.");
     }
@@ -213,18 +227,19 @@ function ManageUsers() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1 max-w-full">
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-semibold capitalize transition-colors ${
-                filter === f ? "bg-indigo-600 text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              {f} <span className={filter === f ? "text-indigo-200" : "text-slate-400"}>{counts[f]}</span>
-            </button>
-          ))}
+       <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-100 p-1 w-full sm:w-auto sm:inline-grid">
+         {FILTERS.map((f) => (
+           <button
+             key={f}
+             onClick={() => setFilter(f)}
+             className={`rounded-xl px-2 sm:px-4 py-1.5 text-center capitalize transition-all ${
+               filter === f ? "bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:text-slate-800"
+             }`}
+           >
+             <span className="block text-[13px] sm:text-sm font-semibold leading-tight">{f}</span>
+             <span className="block text-[11px] leading-tight opacity-70">{counts[f]}</span>
+           </button>
+         ))}
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="input sm:!w-auto">

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { FiPower, FiUserPlus, FiHelpCircle, FiUpload, FiVolume2, FiHome, FiDownload } from "react-icons/fi";
+import { FiPower, FiUserPlus, FiHelpCircle, FiUpload, FiVolume2, FiHome, FiDownload,FiAward } from "react-icons/fi";
 import { PageHeader } from "../components/ui";
 import { useSettings } from "../context/SettingsContext";
 import { API_URL } from "../apiConfig";
+import { useConfirm } from "../context/ConfirmContext";
 
 const Toggle = ({ checked, onChange, disabled }) => (
   <button
@@ -42,6 +43,7 @@ const Row = ({ icon: Icon, title, text, children }) => (
 
 function SystemSettings() {
   const { refreshSettings } = useSettings();
+  const confirm = useConfirm();
   const isSuper = localStorage.getItem("isSuperAdmin") === "1";
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState({ centreName: "", maintenanceMessage: "", announcementText: "" });
@@ -85,12 +87,10 @@ function SystemSettings() {
     }
   };
 
-  const toggleMaintenance = () => {
+  const toggleMaintenance = async () => {
     if (!isSuper) return toast.error("Only the super admin can use the emergency stop");
     if (!data.maintenanceMode) {
-      const ok = window.confirm(
-        "Stop everything? Students and instructors will immediately lose access. Only admins can still use the site. You can turn this off here at any time."
-      );
+      const ok = await confirm({ title: "Stop everything?", message: "Students and instructors will immediately lose access. Only admins can still use the site. You can turn this off here at any time.", confirmLabel: "Stop everything", danger: true });
       if (!ok) return;
     }
     save(
@@ -194,6 +194,9 @@ function SystemSettings() {
         </Row>
         <Row icon={FiUpload} title="Pause assignment submissions" text="Students can't submit or change assignments while this is on.">
           <Toggle checked={!!data.pauseSubmissions} disabled={busy} onChange={(v) => save({ pauseSubmissions: v })} />
+        </Row>
+        <Row icon={FiAward} title="Leaderboard" text="Shows rankings to students, instructors and admins. Students can hide themselves.">
+          <Toggle checked={data.leaderboardEnabled !== false} disabled={busy} onChange={(v) => save({ leaderboardEnabled: v })} />
         </Row>
       </div>
 

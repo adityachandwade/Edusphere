@@ -9,6 +9,7 @@ import CourseCard from "../components/CourseCard";
 import { PageHeader, SearchBox, EmptyState, CardSkeleton } from "../components/ui";
 import { API_URL } from "../apiConfig";
 import { SUBJECT_CHOICES } from "../utils/subjects";
+import { useConfirm } from "../context/ConfirmContext";
 
 const emptyForm = { title: "", description: "", subject: "", videoUrl: "", resourceLink: "" };
 
@@ -24,6 +25,7 @@ function ManageCourses() {
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
   const location = useLocation();
+  const confirm = useConfirm();
   const editCourseId = new URLSearchParams(location.search).get("edit");
   const formRef = useRef(null);
 
@@ -82,13 +84,13 @@ function ManageCourses() {
       if (formData.resourceLink) data.append("resourceLinks", JSON.stringify([formData.resourceLink]));
 
       const headers = { Authorization: `Bearer ${token}` };
+      let saved;
       if (editingCourse) {
-        await axios.put(`${API_URL}/api/courses/${editingCourse._id}`, data, { headers });
-        toast.success("Course updated!");
+        saved = await axios.put(`${API_URL}/api/courses/${editingCourse._id}`, data, { headers });
       } else {
-        await axios.post(`${API_URL}/api/courses/create`, data, { headers });
-        toast.success("Course created!");
+        saved = await axios.post(`${API_URL}/api/courses/create`, data, { headers });
       }
+      toast.success(`${editingCourse ? "Course updated" : "Course created"} in ${saved.data?.course?.subject || "Other"}`);
       closeForm();
       fetchCourses();
     } catch (err) {
@@ -99,7 +101,7 @@ function ManageCourses() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this course? Its assignments, quizzes, notes and enrollments will be removed too.")) return;
+    if (!(await confirm({ title: "Delete this course?", message: "Its assignments, quizzes, notes and enrollments will be removed too.", confirmLabel: "Delete course", danger: true }))) return;
     try {
       await axios.delete(`${API_URL}/api/courses/${id}`, {
         headers: { Authorization: `Bearer ${token}` },

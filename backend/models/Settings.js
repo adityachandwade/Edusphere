@@ -13,6 +13,7 @@ const settingsSchema = new mongoose.Schema(
     allowRegistration: { type: Boolean, default: true },
     pauseQuizzes: { type: Boolean, default: false },
     pauseSubmissions: { type: Boolean, default: false },
+    leaderboardEnabled: { type: Boolean, default: true },
     announcementEnabled: { type: Boolean, default: false },
     announcementText: { type: String, default: "", maxlength: 300 },
   },

@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema(
     studentClass: { type: String, default: "" },
     mustChangePassword: { type: Boolean, default: false },
     passwordChangedAt: { type: Date },
+    hideFromLeaderboard: { type: Boolean, default: false },
+    recoveryHashes: { type: [String], select: false, default: [] },
     resetMarker: { type: String, select: false },
     profilePic: { type: String },
   },

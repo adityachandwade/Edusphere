@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const { getSettings } = require("../utils/settings");
 
-const ALWAYS_ALLOWED = ["/api/settings/public", "/api/users/login", "/api/health"];
+const ALWAYS_ALLOWED = ["/api/settings/public", "/api/users/login", "/api/health","/api/users/recover-admin-password"];
 
 module.exports = async function maintenanceGuard(req, res, next) {
   try {

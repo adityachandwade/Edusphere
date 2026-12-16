@@ -3,11 +3,11 @@ import { NavLink, Outlet, Navigate, Link, useLocation, useNavigate } from "react
 import { toast } from "react-toastify";
 import {
   FiGrid, FiHome, FiBookOpen, FiLayers, FiFileText, FiHelpCircle, FiTrendingUp, FiUsers, FiBriefcase,
-  FiSettings, FiLogOut, FiMenu, FiX, FiTool, FiAlertTriangle, FiKey, FiInfo,
+  FiSettings, FiLogOut, FiMenu, FiX, FiTool, FiAlertTriangle, FiKey, FiInfo, FiShield,FiAward
 } from "react-icons/fi";
 import { AuthContext } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
-import ConfirmDialog from "../components/ConfirmDialog";
+import { useConfirm } from "../context/ConfirmContext";
 import { Avatar } from "../components/ui";
 
 const NAV = {
@@ -18,18 +18,21 @@ const NAV = {
     { to: "/assignments", label: "Assignments", icon: FiFileText },
     { to: "/quizzes", label: "Quizzes", icon: FiHelpCircle },
     { to: "/performance", label: "My performance", icon: FiTrendingUp },
+    { to: "/leaderboard", label: "Leaderboard", icon: FiAward },
   ],
   instructor: [
     { to: "/instructor-dashboard", label: "Dashboard", icon: FiGrid },
     { to: "/instructor/courses", label: "My courses", icon: FiBookOpen },
     { to: "/instructor/enrolled-students", label: "Enrolled students", icon: FiUsers },
     { to: "/instructor/students", label: "Student performance", icon: FiTrendingUp },
+    { to: "/leaderboard", label: "Leaderboard", icon: FiAward },
   ],
   admin: [
     { to: "/admin-dashboard", label: "Dashboard", icon: FiGrid },
     { to: "/manage-users", label: "Manage users", icon: FiUsers },
     { to: "/admin/students", label: "Student performance", icon: FiTrendingUp },
     { to: "/admin/instructors", label: "Instructor performance", icon: FiBriefcase },
+    { to: "/leaderboard", label: "Leaderboard", icon: FiAward },
     { to: "/system-settings", label: "System settings", icon: FiSettings },
   ],
 };
@@ -63,10 +66,10 @@ const LEAVE_MESSAGE =
 export default function AppShell() {
   const { token, userName, logout } = useContext(AuthContext);
   const { settings, refreshSettings } = useSettings();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const [confirmLogout, setConfirmLogout] = useState(false);
 
   // close the menu after navigating, return to the top, and stop the page scrolling behind the menu
   useEffect(() => {
@@ -86,9 +89,20 @@ export default function AppShell() {
     return <Navigate to="/login" replace />;
   }
 
-  const confirmLeave = (e) => {
-    if (window.__quizInProgress && !window.confirm(LEAVE_MESSAGE)) {
+  // used by every link: asks first if a quiz is in progress
+  const guardNav = async (e, to) => {
+    if (window.__quizInProgress) {
       e.preventDefault();
+      const ok = await confirm({
+        title: "Leave this quiz?",
+        message: LEAVE_MESSAGE,
+        confirmLabel: "Leave quiz",
+        danger: true,
+      });
+      if (ok) {
+        setOpen(false);
+        navigate(to);
+      }
       return;
     }
     setOpen(false);
@@ -96,11 +110,21 @@ export default function AppShell() {
 
   const handleLogout = () => {
     logout();
-    localStorage.removeItem("userRole");
-    localStorage.removeItem("mustChangePassword");
-    localStorage.removeItem("isSuperAdmin");
+    ["userRole", "mustChangePassword", "isSuperAdmin", "needsRecoveryCodes"].forEach((k) =>
+      localStorage.removeItem(k)
+    );
     toast.success("Logged out successfully!");
     navigate("/login");
+  };
+
+  const askLogout = async () => {
+    const ok = await confirm({
+      title: "Log out?",
+      message: window.__quizInProgress ? LEAVE_MESSAGE : "You'll need to sign in again to continue.",
+      confirmLabel: "Log out",
+      danger: true,
+    });
+    if (ok) handleLogout();
   };
 
   // Everyone except admins sees this while maintenance mode is on
@@ -130,6 +154,8 @@ export default function AppShell() {
   const roleLabel = localStorage.getItem("isSuperAdmin") === "1" ? "Super admin" : role;
   const mustChange =
     localStorage.getItem("mustChangePassword") === "1" && location.pathname !== "/profile";
+  const needsCodes =
+    role === "admin" && localStorage.getItem("needsRecoveryCodes") === "1" && location.pathname !== "/profile";
   // the quiz page has its own bottom bar
   const hideDock = /^\/quizzes\/[^/]+$/.test(location.pathname);
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
@@ -167,7 +193,7 @@ export default function AppShell() {
             <NavLink
               key={to}
               to={to}
-              onClick={confirmLeave}
+              onClick={(e) => guardNav(e, to)}
               className={({ isActive }) =>
                 `group flex items-center gap-3 rounded-2xl px-2.5 py-2.5 text-sm font-medium transition-all ${
                   isActive ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -195,7 +221,7 @@ export default function AppShell() {
         <div className="p-3 border-t border-slate-100 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <Link
             to="/profile"
-            onClick={confirmLeave}
+            onClick={(e) => guardNav(e, "/profile")}
             className="flex items-center gap-3 rounded-2xl p-2 hover:bg-slate-50 transition-colors"
           >
             <Avatar name={userName || "U"} className="w-10 h-10" />
@@ -205,7 +231,7 @@ export default function AppShell() {
             </span>
           </Link>
           <button
-            onClick={() => setConfirmLogout(true)}
+            onClick={askLogout}
             className="mt-1 w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-2xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
           >
             <FiLogOut size={18} />
@@ -231,7 +257,7 @@ export default function AppShell() {
 
           <Link
             to="/profile"
-            onClick={confirmLeave}
+            onClick={(e) => guardNav(e, "/profile")}
             className="ml-auto flex items-center gap-3"
             aria-label="Your profile"
           >
@@ -266,6 +292,15 @@ export default function AppShell() {
             You're using a temporary password. Tap here to set your own.
           </Link>
         )}
+        {needsCodes && (
+          <Link
+            to="/profile"
+            className="flex items-center justify-center gap-2 bg-slate-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 transition-colors text-center"
+          >
+            <FiShield size={16} className="shrink-0" />
+            Create your recovery codes so you can reset your own password. Tap here.
+          </Link>
+        )}
 
         <main
           className={`flex-1 w-full max-w-6xl mx-auto px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8 lg:pb-10 ${
@@ -289,7 +324,7 @@ export default function AppShell() {
               <li key={to}>
                 <NavLink
                   to={to}
-                  onClick={confirmLeave}
+                  onClick={(e) => guardNav(e, to)}
                   className={({ isActive }) =>
                     `flex flex-col items-center justify-center gap-0.5 min-h-[56px] rounded-[20px] text-[11px] font-semibold transition-all active:scale-95 ${
                       isActive
@@ -306,19 +341,6 @@ export default function AppShell() {
           </ul>
         </nav>
       )}
-
-      <ConfirmDialog
-        open={confirmLogout}
-        title="Log out?"
-        message={window.__quizInProgress ? LEAVE_MESSAGE : "You'll need to sign in again to continue."}
-        confirmLabel="Log out"
-        danger
-        onConfirm={() => {
-          setConfirmLogout(false);
-          handleLogout();
-        }}
-        onCancel={() => setConfirmLogout(false)}
-      />
     </div>
   );
 }

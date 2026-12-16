@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { FiArrowLeft, FiCheckCircle, FiXCircle, FiClock, FiX, FiGrid } from "react-icons/fi";
 import MathText, { QuestionImage } from "../components/MathText";
 import { API_URL } from "../apiConfig";
+import { useConfirm } from "../context/ConfirmContext";
 
 const LEAVE_MESSAGE =
   "You're in the middle of a quiz. Your answers are saved on this device, but the timer keeps running. Leave anyway?";
@@ -47,20 +48,36 @@ function Ring({ pct }) {
   );
 }
 
-const back = (
-  <Link
-    to="/quizzes"
-    onClick={(e) => {
-      if (window.__quizInProgress && !window.confirm(LEAVE_MESSAGE)) e.preventDefault();
-    }}
-    className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-slate-500 hover:text-slate-800"
-  >
-    <FiArrowLeft size={16} /> All quizzes
-  </Link>
-);
+function BackLink() {
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const handle = async (e) => {
+    if (!window.__quizInProgress) return;
+    e.preventDefault();
+    const ok = await confirm({
+      title: "Leave this quiz?",
+      message: LEAVE_MESSAGE,
+      confirmLabel: "Leave quiz",
+      danger: true,
+    });
+    if (ok) navigate("/quizzes");
+  };
+  return (
+    <Link
+      to="/quizzes"
+      onClick={handle}
+      className="inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-slate-500 hover:text-slate-800"
+    >
+      <FiArrowLeft size={16} /> All quizzes
+    </Link>
+  );
+}
+
+const back = <BackLink />;
 
 function TakeQuiz() {
   const { id } = useParams();
+  const confirm = useConfirm();
   const draftKey = `quizDraft:${id}:${localStorage.getItem("userName") || ""}`;
 
   const [quiz, setQuiz] = useState(null);
@@ -196,12 +213,16 @@ function TakeQuiz() {
     };
   }, [quiz, outcome]);
 
-  const handleManualSubmit = () => {
+  const handleManualSubmit = async () => {
     const unanswered = answers.filter((a) => a === null).length;
-    const message = unanswered
-      ? `You have ${unanswered} unanswered question${unanswered === 1 ? "" : "s"}. Submit anyway? You can't retake this quiz.`
-      : "Submit your answers? You can't retake this quiz.";
-    if (window.confirm(message)) doSubmit(false);
+    const ok = await confirm({
+      title: "Submit your quiz?",
+      message: unanswered
+        ? `You have ${unanswered} unanswered question${unanswered === 1 ? "" : "s"}. You can't retake this quiz.`
+        : "You can't retake this quiz.",
+      confirmLabel: "Submit",
+    });
+    if (ok) doSubmit(false);
   };
 
   const jumpTo = (pos) => {

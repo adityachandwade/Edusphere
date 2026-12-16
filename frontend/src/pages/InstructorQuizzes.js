@@ -9,6 +9,7 @@ import { PageHeader, Avatar, EmptyState, userHandle } from "../components/ui";
 import MathText, { QuestionImage } from "../components/MathText";
 import { parseQuizText } from "../utils/quizParser";
 import { API_URL } from "../apiConfig";
+import { useConfirm } from "../context/ConfirmContext";
 
 const MAX_QUESTIONS = 100;
 
@@ -377,6 +378,7 @@ function QuizBuilder({ saving, onSubmit, onCancel }) {
 
 function InstructorQuizzes() {
   const { courseId } = useParams();
+  const confirm = useConfirm();
   const token = localStorage.getItem("token");
   const authConfig = { headers: { Authorization: `Bearer ${token}` } };
 
@@ -427,7 +429,7 @@ function InstructorQuizzes() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this quiz and all student results?")) return;
+    if (!(await confirm({ title: "Delete this quiz?", message: "All student results for it will be deleted too.", confirmLabel: "Delete", danger: true }))) return;
     try {
       await axios.delete(`${API_URL}/api/quizzes/${id}`, authConfig);
       toast.success("Quiz deleted");

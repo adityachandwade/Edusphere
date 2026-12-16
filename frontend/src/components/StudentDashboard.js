@@ -9,6 +9,7 @@ import { AuthContext } from "../context/AuthContext";
 import DashboardCard from "./DashboardCard";
 import { WelcomeBanner, StatCard, ProgressRing } from "./ui";
 import { API_URL } from "../apiConfig";
+import RankCard from "./RankCard";
 
 const dueChip = (due) => {
   const hours = (new Date(due) - new Date()) / 36e5;
@@ -93,6 +94,7 @@ function StudentDashboard() {
         <StatCard label="Assignments" value={stats.assignments} icon={FiFileText} tone="green" loading={loading} />
         <StatCard label="To do" value={stats.todo} icon={FiClock} tone="amber" loading={loading} />
       </div>
+      <RankCard />
 
       <div className="card p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">

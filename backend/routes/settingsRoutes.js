@@ -6,7 +6,7 @@ const AdminLog = require("../models/AdminLog");
 const authMiddleware = require("../middleware/authMiddleware");
 const { getSettings, clearSettingsCache } = require("../utils/settings");
 
-const BOOLEANS = ["maintenanceMode", "allowRegistration", "pauseQuizzes", "pauseSubmissions", "announcementEnabled"];
+const BOOLEANS = ["maintenanceMode", "allowRegistration", "pauseQuizzes", "pauseSubmissions", "announcementEnabled","leaderboardEnabled"];
 const STRINGS = { centreName: 60, maintenanceMessage: 300, announcementText: 300 };
 const EDITABLE = [...BOOLEANS, ...Object.keys(STRINGS)];
 const SUPER_ONLY = ["maintenanceMode", "maintenanceMessage"];
@@ -17,6 +17,7 @@ const LABELS = {
   pauseQuizzes: "quiz pause",
   pauseSubmissions: "assignment submission pause",
   announcementEnabled: "announcement banner",
+ leaderboardEnabled: "leaderboard",
 };
 
 const requireAdmin = (req, res, next) =>

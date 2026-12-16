@@ -62,7 +62,7 @@ router.post("/create", verifyToken, instructorOnly, parseForm, async (req, res) 
     const course = await Course.create({
       title,
       description,
-      subject,
+      subject: SUBJECTS.includes(req.body.subject) ? req.body.subject : "Other",
       instructorId: req.user.id,
       videoUrls: parseList(req.body.videoUrls) || [],
       resourceLinks: parseList(req.body.resourceLinks) || [],

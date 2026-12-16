@@ -8,11 +8,13 @@ import {
 } from "react-icons/fi";
 import { PageHeader, Avatar, EmptyState, userHandle } from "../components/ui";
 import { API_URL, assetUrl } from "../apiConfig";
+import { useConfirm } from "../context/ConfirmContext";
 
 const emptyForm = { title: "", description: "", dueDate: "", file: null };
 
 function InstructorAssignments() {
   const { courseId } = useParams();
+  const confirm = useConfirm();
   const token = localStorage.getItem("token");
   const authConfig = { headers: { Authorization: `Bearer ${token}` } };
 
@@ -89,7 +91,7 @@ function InstructorAssignments() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this assignment and all its submissions?")) return;
+    if (!(await confirm({ title: "Delete this assignment?", message: "All of its submissions will be deleted too.", confirmLabel: "Delete", danger: true }))) return;
     try {
       await axios.delete(`${API_URL}/api/assignments/${id}`, authConfig);
       toast.success("Assignment deleted");

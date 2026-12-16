@@ -24,6 +24,7 @@ const ensureSuperAdmin = require("./utils/ensureSuperAdmin");
 const fixUserIndexes = require("./utils/fixUserIndexes");
 const materialRoutes = require("./routes/materialRoutes");
 const backupRoutes = require("./routes/backupRoutes");
+const leaderboardRoutes = require("./routes/leaderboardRoutes");
 
 const app = express();
 app.set("trust proxy", 1); // hosting platforms sit behind a proxy
@@ -88,6 +89,30 @@ app.use(
 );
 
 app.use(
+  "/api/users/recover-admin-password",
+  rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 20,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many attempts. Please wait an hour and try again." },
+  })
+);
+app.use(
+  "/api/users/recover-admin-password",
+  rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 8,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => String(req.body?.email || "").toLowerCase(),
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many attempts for this account. Please wait an hour." },
+  })
+);
+
+app.use(
   "/api/users/username-available",
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -119,6 +144,8 @@ app.use("/api/performance", performanceRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/materials", materialRoutes);
+app.use("/api/leaderboard", leaderboardRoutes);
+
 // MongoDB
 mongoose
   .connect(process.env.MONGO_URI)

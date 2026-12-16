@@ -18,11 +18,7 @@ const Logo = ({ name }) => (
   </div>
 );
 
-const DevLink = ({ className }) => (
-  <a href={DEVELOPER.url} target="_blank" rel="noopener noreferrer" className={className}>
-    {DEVELOPER.name}
-  </a>
-);
+const DevLink = ({ className }) => <span className={className}>{DEVELOPER.name}</span>;
 
 const heroBg = {
   background:

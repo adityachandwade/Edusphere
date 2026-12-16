@@ -5,9 +5,11 @@ import { FiTrash2, FiUsers } from "react-icons/fi";
 import { PageHeader, SearchBox, Avatar, EmptyState, userHandle } from "../components/ui";
 
 import { API_URL } from "../apiConfig";
+import { useConfirm } from "../context/ConfirmContext";
 
 function EnrolledStudents() {
   const token = localStorage.getItem("token");
+  const confirm = useConfirm();
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -30,7 +32,7 @@ function EnrolledStudents() {
 
   const handleRemove = async (enrollment) => {
     const name = enrollment.studentId?.name || "this student";
-    if (!window.confirm(`Remove ${name} from the course?`)) return;
+    if (!(await confirm({ title: `Remove ${name}?`, message: "They'll be removed from this course.", confirmLabel: "Remove", danger: true }))) return;
     try {
       await axios.delete(`${API_URL}/api/enrollments/instructor/${enrollment._id}`, {
         headers: { Authorization: `Bearer ${token}` },

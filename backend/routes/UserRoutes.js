@@ -7,7 +7,8 @@ const User = require("../models/User");
 const authMiddleware = require("../middleware/authMiddleware");
 const { getSettings } = require("../utils/settings");
 const { CLASSES, USERNAME_RE, normalizeUsername,duplicateField } = require("../utils/accounts");
-
+const crypto = require("crypto");
+const AdminLog = require("../models/AdminLog");
 
 const USERNAME_HELP = "Use 3 to 20 letters, numbers, dots or underscores";
 
@@ -90,7 +91,7 @@ router.post("/login", async (req, res) => {
       return res.status(400).json({ error: "All fields are required" });
     }
 
-    const user = await User.findOne(identifier.includes("@") ? { email: identifier } : { username: identifier });
+    const user = await User.findOne(identifier.includes("@") ? { email: identifier } : { username: identifier }).select("+recoveryHashes");
     const isMatch = user && (await bcrypt.compare(password, user.password));
     if (!isMatch) return res.status(400).json({ error: "Wrong username or password" });
 
@@ -116,6 +117,7 @@ router.post("/login", async (req, res) => {
         studentClass: user.studentClass,
         isSuperAdmin: !!user.isSuperAdmin,
         mustChangePassword: !!user.mustChangePassword,
+        recoveryCodesLeft: user.role === "admin" ? (user.recoveryHashes || []).length : undefined,
       },
     });
   } catch (err) {
@@ -225,6 +227,95 @@ router.put("/change-password", authMiddleware, async (req, res) => {
   } catch (err) {
     console.error("❌ Change password error:", err.message);
     res.status(500).json({ message: "Server error" });
+  }
+});
+
+// ====================
+// ADMIN RECOVERY CODES
+// ====================
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no look-alike characters
+const makeCode = () => {
+  const chars = Array.from(crypto.randomBytes(10), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+  return `${chars.slice(0, 5)}-${chars.slice(5)}`;
+};
+const normalizeCode = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-code", 10);
+
+// how many codes an admin has left
+router.get("/recovery-status", authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") return res.status(403).json({ message: "Only admins have recovery codes" });
+    const me = await User.findById(req.user.id).select("+recoveryHashes");
+    res.json({ left: (me?.recoveryHashes || []).length });
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// create a fresh set of 8 codes (replaces any older ones)
+router.post("/recovery-codes", authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== "admin") return res.status(403).json({ message: "Only admins have recovery codes" });
+    const me = await User.findById(req.user.id).select("+recoveryHashes");
+    if (!me) return res.status(404).json({ message: "User not found" });
+    if (!(await bcrypt.compare(String(req.body.password || ""), me.password))) {
+      return res.status(403).json({ message: "Your password is incorrect" });
+    }
+
+    const codes = Array.from({ length: 8 }, makeCode);
+    me.recoveryHashes = await Promise.all(codes.map((c) => bcrypt.hash(normalizeCode(c), 10)));
+    await me.save();
+
+    res.json({ codes });
+  } catch (err) {
+    console.error("❌ Recovery codes error:", err.message);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// forgot password: email + one recovery code + new password (no login needed)
+router.post("/recover-admin-password", async (req, res) => {
+  const fail = () => res.status(400).json({ error: "That email or recovery code isn't right." });
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const code = normalizeCode(req.body.code);
+    const newPassword = String(req.body.newPassword || "");
+
+    if (!email || code.length !== 10) return fail();
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: "New password must be at least 6 characters" });
+    }
+
+    const user = await User.findOne({ email, role: "admin" }).select("+recoveryHashes");
+    const hashes = user?.recoveryHashes || [];
+
+    let matched = -1;
+    if (hashes.length === 0) await bcrypt.compare(code, DUMMY_HASH); // keeps the timing similar
+    for (let i = 0; i < hashes.length; i++) {
+      if (await bcrypt.compare(code, hashes[i])) {
+        matched = i;
+        break;
+      }
+    }
+    if (!user || matched < 0) return fail();
+
+    user.recoveryHashes = hashes.filter((_, i) => i !== matched); // each code works once
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.mustChangePassword = false;
+    user.passwordChangedAt = new Date(); // signs out any old sessions
+    await user.save();
+    authMiddleware.clearAuthCache(user._id);
+
+    AdminLog.create({
+      adminId: user._id,
+      action: "Reset their own password with a recovery code",
+      target: user.email,
+    }).catch(() => {});
+
+    res.json({ message: "Password updated. You can log in now.", codesLeft: user.recoveryHashes.length });
+  } catch (err) {
+    console.error("❌ Admin recovery error:", err.message);
+    res.status(500).json({ error: "Something went wrong. Please try again." });
   }
 });
 
